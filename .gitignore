@@ -43,3 +43,7 @@ yarn-error.log
 /boost.json
 /opencode.json
 /opencode.jsonc
+coverage.xml
+.scannerwork
+CLAUDE.local.md
+.claude/settings.local.json
