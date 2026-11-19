@@ -18,6 +18,7 @@
         "laravel/wayfinder": "^0.1.14"
     },
     "require-dev": {
+        "driftingly/rector-laravel": "^2.7",
         "fakerphp/faker": "^1.24",
         "larastan/larastan": "^3.9",
         "laravel/boost": "^2.2",
@@ -71,10 +72,9 @@
             "phpstan analyse"
         ],
         "test": [
+            "@putenv XDEBUG_MODE=coverage",
             "@php artisan config:clear --ansi",
-            "@lint:check",
-            "@types:check",
-            "@php artisan test"
+            "./vendor/bin/pest --coverage-clover=coverage.xml --compact"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
@@ -94,6 +94,19 @@
         ],
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
+        ],
+        "pint": "./vendor/bin/pint --dirty",
+        "pint:all": "./vendor/bin/pint",
+        "rector": "./vendor/bin/rector process",
+        "rector:dry": "./vendor/bin/rector process --dry-run",
+        "phpstan": "./vendor/bin/phpstan analyse --ansi",
+        "test:fast": "./vendor/bin/pest --compact",
+        "test:arch": "./vendor/bin/pest tests/Architecture --compact",
+        "qa": [
+            "@rector:dry",
+            "@pint",
+            "@phpstan",
+            "@test"
         ]
     },
     "extra": {
