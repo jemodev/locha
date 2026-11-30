@@ -2,26 +2,20 @@
 
 declare(strict_types=1);
 
-use Laravel\Fortify\Features;
+use App\Models\User;
 
-beforeEach(function () {
-    $this->skipUnlessFortifyHas(Features::registration());
-});
+it('returns 404 for the registration route', function (): void {
+    $initialUserCount = User::query()->count();
 
-test('registration screen can be rendered', function () {
-    $response = $this->get(route('register'));
-
-    $response->assertOk();
-});
-
-test('new users can register', function () {
-    $response = $this->post(route('register.store'), [
+    $getResponse = $this->get('/register');
+    $postResponse = $this->post('/register', [
         'name' => 'Test User',
         'email' => 'test@example.com',
         'password' => 'password',
         'password_confirmation' => 'password',
     ]);
 
-    $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $getResponse->assertNotFound();
+    $postResponse->assertNotFound();
+    expect(User::query()->count())->toBe($initialUserCount);
 });
