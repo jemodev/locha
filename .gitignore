@@ -29,6 +29,7 @@ yarn-error.log
 /.zed
 /.agents
 /.amp
+/.atl
 /.claude/*
 !/.claude/.sdd/
 /.codex
