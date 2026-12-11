@@ -47,5 +47,7 @@ yarn-error.log
 /opencode.jsonc
 coverage.xml
 .scannerwork
+/tests/Browser/Screenshots
+/tests/Browser/Traces
 CLAUDE.local.md
 .claude/settings.local.json

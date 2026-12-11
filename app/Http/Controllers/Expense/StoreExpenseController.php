@@ -10,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Expense\StoreExpenseRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
 
 final class StoreExpenseController extends Controller
 {
@@ -23,6 +24,8 @@ final class StoreExpenseController extends Controller
             ]);
         }
 
-        return to_route('expenses.record')->with('status', 'Gasto guardado.');
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Gasto guardado.']);
+
+        return to_route('expenses.record');
     }
 }

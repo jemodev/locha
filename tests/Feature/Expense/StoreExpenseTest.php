@@ -35,7 +35,7 @@ it('stores a ves expense with the effective rate and computed usd amount', funct
     $response = $this->actingAs(User::factory()->create())->post(route('expenses.store'), $payload);
 
     $response->assertRedirect(route('expenses.record'));
-    $response->assertSessionHas('status');
+    $response->assertSessionHas('inertia.flash_data.toast', ['type' => 'success', 'message' => 'Gasto guardado.']);
     $this->assertDatabaseHas('expenses', [
         'client_uuid' => $payload['client_uuid'],
         'amount' => 245.60,
