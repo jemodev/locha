@@ -44,7 +44,7 @@ final readonly class FetchBcvRateAction
             return null;
         }
 
-        if (preg_match('/<div[^>]*id="dolar"[^>]*>.*?<strong>\s*(?<![\d.,])(\d{1,3}(?:\.\d{3})*,\d+)(?![\d.,])\s*<\/strong>/s', $response->body(), $matches) !== 1) {
+        if (preg_match('/<div[^>]*id="dolar"[^>]*>.*?<strong[^>]*>\s*(?<![\d.,])(\d{1,3}(?:\.\d{3})*,\d+)(?![\d.,])\s*<\/strong>/s', $response->body(), $matches) !== 1) {
             $this->logger->warning('BCV rate could not be parsed from the response.', ['url' => $url]);
 
             return null;
