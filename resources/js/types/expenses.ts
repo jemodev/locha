@@ -24,3 +24,32 @@ export type RecordExpenseProps = {
     lastKnownRate: { data: RateQuote } | null;
     proposedRate?: { data: RateQuote } | null;
 };
+
+export type Expense = {
+    id: number;
+    amount: string;
+    currency: 'VES' | 'USD';
+    exchange_rate: string;
+    rate_source: RateSource;
+    amount_usd: string;
+    spent_on: string;
+    notes: string | null;
+    payment_method: string;
+    payment_method_label: string;
+    paid_in_usd: boolean;
+    category: Category;
+};
+
+export type DayRate = {
+    rate: string;
+    source: RateSource;
+    date: string;
+};
+
+export type IndexExpenseProps = {
+    month: string;
+    prevMonth: string;
+    nextMonth: string;
+    expenses: { data: Expense[] };
+    dayRates: Record<string, DayRate>;
+};
