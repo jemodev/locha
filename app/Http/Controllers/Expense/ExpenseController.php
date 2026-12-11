@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Expense;
 
+use App\Actions\Expense\DeleteExpenseAction;
 use App\Actions\Expense\UpdateExpenseAction;
 use App\Actions\Rates\ResolveTodayExchangeRateAction;
 use App\Exceptions\Rates\RateUnavailableException;
@@ -69,6 +70,17 @@ final class ExpenseController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Gasto actualizado.']);
 
         return to_route('expenses.index', ['month' => $expense->spent_on->format('Y-m')]);
+    }
+
+    public function destroy(Expense $expense, DeleteExpenseAction $deleteExpense): RedirectResponse
+    {
+        $month = $expense->spent_on->format('Y-m');
+
+        $deleteExpense($expense);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Gasto borrado.']);
+
+        return to_route('expenses.index', ['month' => $month]);
     }
 
     /**

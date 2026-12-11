@@ -5,8 +5,18 @@ import ExpenseFields from '@/components/expenses/expense-fields';
 import NoRateNotice from '@/components/expenses/no-rate-notice';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
 import { estimateUsd, formatVeRate, rateSourceLabels } from '@/lib/money';
-import { index, update } from '@/routes/expenses';
+import { destroy, index, update } from '@/routes/expenses';
 import type { EditExpenseProps, RateQuote } from '@/types/expenses';
 
 function localToday(): string {
@@ -25,6 +35,7 @@ export default function Edit({
 }: EditExpenseProps) {
     const [sheetOpen, setSheetOpen] = useState(false);
     const [loadingRate, setLoadingRate] = useState(false);
+    const [deleting, setDeleting] = useState(false);
     const { data, setData, put, processing, errors } = useForm({
         amount: expense.data.amount,
         currency: expense.data.currency,
@@ -173,6 +184,53 @@ export default function Edit({
                     >
                         {processing ? 'Guardando…' : 'Guardar cambios'}
                     </Button>
+
+                    <Dialog>
+                        <DialogTrigger asChild>
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                data-test="delete-expense"
+                                className="h-12 text-base"
+                            >
+                                Borrar
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>¿Borrar este gasto?</DialogTitle>
+                                <DialogDescription>
+                                    Se elimina de forma permanente y deja de
+                                    contar en Gastos, Mes y CSV.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <DialogFooter>
+                                <DialogClose asChild>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        data-test="cancel-delete"
+                                    >
+                                        Cancelar
+                                    </Button>
+                                </DialogClose>
+                                <Button
+                                    type="button"
+                                    variant="destructive"
+                                    data-test="confirm-delete"
+                                    disabled={deleting}
+                                    onClick={() =>
+                                        router.delete(destroy.url(expense.data.id), {
+                                            onStart: () => setDeleting(true),
+                                            onFinish: () => setDeleting(false),
+                                        })
+                                    }
+                                >
+                                    {deleting ? 'Borrando…' : 'Borrar definitivamente'}
+                                </Button>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
                 </form>
             </div>
         </>
