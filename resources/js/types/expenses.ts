@@ -53,3 +53,17 @@ export type IndexExpenseProps = {
     expenses: { data: Expense[] };
     dayRates: Record<string, DayRate>;
 };
+
+export type CategoryTotal = {
+    name: string;
+    total: string;
+    percentage: number;
+};
+
+export type MonthSummaryProps = {
+    month: string;
+    prevMonth: string;
+    nextMonth: string;
+    total: string;
+    categories: { data: CategoryTotal[] };
+};

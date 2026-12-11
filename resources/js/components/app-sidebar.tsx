@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid, ReceiptText } from 'lucide-react';
+import { BookOpen, CalendarDays, FolderGit2, LayoutGrid, ReceiptText } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -13,7 +13,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { index, record } from '@/routes/expenses';
+import { index, month, record } from '@/routes/expenses';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
@@ -26,6 +26,11 @@ const mainNavItems: NavItem[] = [
         title: 'Gastos',
         href: index(),
         icon: ReceiptText,
+    },
+    {
+        title: 'Mes',
+        href: month(),
+        icon: CalendarDays,
     },
 ];
 

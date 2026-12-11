@@ -49,3 +49,28 @@ it('cannot delete a category that has expenses', function (): void {
 
     expect(fn () => Category::query()->whereKey($expense->category_id)->delete())->toThrow(QueryException::class);
 });
+
+it('sums the stored amount_usd per category', function (): void {
+    $market = Category::factory()->create();
+    $health = Category::factory()->create();
+    Expense::factory()->create(['category_id' => $market->id, 'amount_usd' => '6.73', 'spent_on' => '2026-11-03']);
+    Expense::factory()->create(['category_id' => $market->id, 'amount_usd' => '3.27', 'spent_on' => '2026-11-10']);
+    Expense::factory()->create(['category_id' => $health->id, 'amount_usd' => '10.00', 'spent_on' => '2026-11-15']);
+
+    $totals = Expense::query()->totalsByCategory()->keyBy('category_id');
+
+    expect($totals[$market->id]->total)->toBe('10.00')
+        ->and($totals[$health->id]->total)->toBe('10.00')
+        ->and($totals)->toHaveCount(2);
+});
+
+it('only totals the requested month', function (): void {
+    $category = Category::factory()->create();
+    Expense::factory()->create(['category_id' => $category->id, 'amount_usd' => '6.73', 'spent_on' => '2026-11-03']);
+    Expense::factory()->create(['category_id' => $category->id, 'amount_usd' => '99.00', 'spent_on' => '2026-12-01']);
+
+    $totals = Expense::query()->inMonth(Date::parse('2026-11-01'))->totalsByCategory();
+
+    expect($totals)->toHaveCount(1)
+        ->and($totals->first()->total)->toBe('6.73');
+});

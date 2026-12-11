@@ -8,6 +8,15 @@ const rateFormatter = new Intl.NumberFormat('es-VE', {
     maximumFractionDigits: 4,
 });
 
+const percentFormatter = new Intl.NumberFormat('es-VE', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+});
+
+export function formatVePercent(value: number): string {
+    return `${percentFormatter.format(value)}%`;
+}
+
 export const rateSourceLabels: Record<string, string> = {
     bcv: 'BCV',
     fallback: 'Fuente alternativa',
