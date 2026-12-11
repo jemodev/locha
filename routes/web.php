@@ -8,6 +8,13 @@ use App\Http\Controllers\Expense\MonthSummaryController;
 use App\Http\Controllers\Expense\RecordExpenseController;
 use App\Http\Controllers\Expense\StoreExpenseController;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+// The generated SW precaches the manifest at the root (see vite.config.ts).
+Route::get('/manifest.webmanifest', fn (): BinaryFileResponse => response()->file(
+    public_path('build/manifest.webmanifest'),
+    ['Content-Type' => 'application/manifest+json'],
+))->name('pwa.manifest');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/', RecordExpenseController::class)->name('expenses.record');
