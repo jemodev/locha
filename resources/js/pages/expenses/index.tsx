@@ -1,9 +1,9 @@
 import { Head, Link } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatVeAmount, formatVeRate } from '@/lib/money';
-import { index } from '@/routes/expenses';
+import { exportMethod, index } from '@/routes/expenses';
 import type { Expense, IndexExpenseProps } from '@/types/expenses';
 
 const monthFormatter = new Intl.DateTimeFormat('es-VE', {
@@ -81,6 +81,23 @@ export default function Index({
                         </Link>
                     </Button>
                 </header>
+
+                <div>
+                    <Button
+                        asChild
+                        variant="outline"
+                        data-test="export-csv"
+                        className="w-full sm:w-auto"
+                    >
+                        <a
+                            href={exportMethod.url({ query: { month } })}
+                            download
+                        >
+                            <Download />
+                            CSV
+                        </a>
+                    </Button>
+                </div>
 
                 {groups.length === 0 && (
                     <p

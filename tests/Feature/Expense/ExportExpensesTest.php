@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\Category;
+use App\Models\ExchangeRate;
+use App\Models\Expense;
+use App\Models\User;
+use Illuminate\Support\Facades\Http;
+
+it('redirects guests to login', function (): void {
+    $this->get(route('expenses.export'))->assertRedirect(route('login'));
+});
+
+it('streams the month csv with bom, header and chronological rows', function (): void {
+    Http::fake();
+    $category = Category::factory()->create(['name' => 'Mercado', 'slug' => 'mercado']);
+    ExchangeRate::factory()->bcv()->create(['date' => '2026-11-01', 'rate' => '36.5000']);
+    Expense::factory()->create([
+        'category_id' => $category->id,
+        'amount' => '245.60',
+        'currency' => 'VES',
+        'exchange_rate' => '36.5000',
+        'rate_source' => 'bcv',
+        'amount_usd' => '6.73',
+        'payment_method' => 'cash',
+        'spent_on' => '2026-11-03',
+    ]);
+    Expense::factory()->create([
+        'category_id' => $category->id,
+        'amount' => '10.00',
+        'currency' => 'USD',
+        'exchange_rate' => '36.5000',
+        'rate_source' => 'bcv',
+        'amount_usd' => '10.00',
+        'payment_method' => 'usdt_binance',
+        'spent_on' => '2026-11-01',
+    ]);
+    Expense::factory()->create(['spent_on' => '2026-12-01']);
+
+    $response = $this->actingAs(User::factory()->create())
+        ->get(route('expenses.export', ['month' => '2026-11']));
+
+    $response->assertOk();
+    $response->assertHeader('Content-Disposition', 'attachment; filename=gastos-2026-11.csv');
+
+    $content = $response->streamedContent();
+
+    expect(str_starts_with($content, "\xEF\xBB\xBF"))->toBeTrue();
+
+    $lines = explode("\n", trim(substr($content, 3)));
+
+    expect($lines[0])->toBe('fecha;renglón;método de pago;monto;moneda;tasa;fuente de tasa;USD')
+        ->and($lines[1])->toBe('01/11/2026;Mercado;USDT (Binance);10,00;USD;36,5000;bcv;10,00')
+        ->and($lines[2])->toBe('03/11/2026;Mercado;Efectivo;245,60;VES;36,5000;bcv;6,73')
+        ->and($lines)->toHaveCount(3);
+});
+
+it('streams only the header for an empty month', function (): void {
+    Http::fake();
+
+    $response = $this->actingAs(User::factory()->create())
+        ->get(route('expenses.export', ['month' => '2026-11']));
+
+    $response->assertOk();
+
+    $content = $response->streamedContent();
+
+    expect($content)->toBe("\xEF\xBB\xBF".'fecha;renglón;método de pago;monto;moneda;tasa;fuente de tasa;USD'."\n");
+});
+
+it('rejects an invalid month', function (): void {
+    $this->actingAs(User::factory()->create())
+        ->get(route('expenses.export', ['month' => '2026-13']))
+        ->assertInvalid(['month']);
+});
