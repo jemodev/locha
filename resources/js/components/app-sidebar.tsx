@@ -31,6 +31,7 @@ const mainNavItems: NavItem[] = [
         title: 'Mes',
         href: month(),
         icon: CalendarDays,
+        requiresOnline: true,
     },
 ];
 

@@ -2,6 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight, Download, Pencil } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useOnlineStatus } from '@/hooks/use-online-status';
 import { formatVeAmount, formatVeRate } from '@/lib/money';
 import { edit, exportMethod, index } from '@/routes/expenses';
 import type { Expense, IndexExpenseProps } from '@/types/expenses';
@@ -40,6 +41,7 @@ export default function Index({
     expenses,
     dayRates,
 }: IndexExpenseProps) {
+    const online = useOnlineStatus();
     const groups = groupByDay(expenses.data);
 
     return (
@@ -83,20 +85,33 @@ export default function Index({
                 </header>
 
                 <div>
-                    <Button
-                        asChild
-                        variant="outline"
-                        data-test="export-csv"
-                        className="w-full sm:w-auto"
-                    >
-                        <a
-                            href={exportMethod.url({ query: { month } })}
-                            download
+                    {online ? (
+                        <Button
+                            asChild
+                            variant="outline"
+                            data-test="export-csv"
+                            className="w-full sm:w-auto"
+                        >
+                            <a
+                                href={exportMethod.url({ query: { month } })}
+                                download
+                            >
+                                <Download />
+                                CSV
+                            </a>
+                        </Button>
+                    ) : (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled
+                            data-test="export-csv"
+                            className="w-full sm:w-auto"
                         >
                             <Download />
-                            CSV
-                        </a>
-                    </Button>
+                            CSV · Requiere conexión
+                        </Button>
+                    )}
                 </div>
 
                 {groups.length === 0 && (
@@ -159,20 +174,34 @@ export default function Index({
                                             {expense.notes}
                                         </p>
                                     )}
-                                    <Button
-                                        asChild
-                                        variant="ghost"
-                                        size="sm"
-                                        className="w-fit px-0"
-                                    >
-                                        <Link
-                                            href={edit(expense.id)}
+                                    {online ? (
+                                        <Button
+                                            asChild
+                                            variant="ghost"
+                                            size="sm"
+                                            className="w-fit px-0"
+                                        >
+                                            <Link
+                                                href={edit(expense.id)}
+                                                data-test="edit-expense"
+                                            >
+                                                <Pencil />
+                                                Editar
+                                            </Link>
+                                        </Button>
+                                    ) : (
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            disabled
                                             data-test="edit-expense"
+                                            className="w-fit px-0"
                                         >
                                             <Pencil />
-                                            Editar
-                                        </Link>
-                                    </Button>
+                                            Editar · Requiere conexión
+                                        </Button>
+                                    )}
                                 </li>
                             ))}
                         </ul>

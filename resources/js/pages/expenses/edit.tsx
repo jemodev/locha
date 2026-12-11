@@ -15,6 +15,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
+import { useOnlineStatus } from '@/hooks/use-online-status';
 import { estimateUsd, formatVeRate, rateSourceLabels } from '@/lib/money';
 import { destroy, index, update } from '@/routes/expenses';
 import type { EditExpenseProps, RateQuote } from '@/types/expenses';
@@ -36,6 +37,7 @@ export default function Edit({
     const [sheetOpen, setSheetOpen] = useState(false);
     const [loadingRate, setLoadingRate] = useState(false);
     const [deleting, setDeleting] = useState(false);
+    const online = useOnlineStatus();
     const { data, setData, put, processing, errors } = useForm({
         amount: expense.data.amount,
         currency: expense.data.currency,
@@ -179,10 +181,20 @@ export default function Edit({
                     <Button
                         type="submit"
                         data-test="update-expense"
-                        disabled={processing || loadingRate || missingRate || missingManualRate}
+                        disabled={
+                            !online ||
+                            processing ||
+                            loadingRate ||
+                            missingRate ||
+                            missingManualRate
+                        }
                         className="h-12 text-base"
                     >
-                        {processing ? 'Guardando…' : 'Guardar cambios'}
+                        {!online
+                            ? 'Guardar cambios · Requiere conexión'
+                            : processing
+                              ? 'Guardando…'
+                              : 'Guardar cambios'}
                     </Button>
 
                     <Dialog>
@@ -191,9 +203,12 @@ export default function Edit({
                                 type="button"
                                 variant="destructive"
                                 data-test="delete-expense"
+                                disabled={!online}
                                 className="h-12 text-base"
                             >
-                                Borrar
+                                {!online
+                                    ? 'Borrar · Requiere conexión'
+                                    : 'Borrar'}
                             </Button>
                         </DialogTrigger>
                         <DialogContent>

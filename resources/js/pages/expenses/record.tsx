@@ -1,13 +1,16 @@
 import { Deferred, Head, router, useForm } from '@inertiajs/react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { toast } from 'sonner';
 import CategoryTotals from '@/components/expenses/category-totals';
 import DateRateSheet from '@/components/expenses/date-rate-sheet';
 import ExpenseFields from '@/components/expenses/expense-fields';
 import ExpensesTable from '@/components/expenses/expenses-table';
 import NoRateNotice from '@/components/expenses/no-rate-notice';
+import OfflineBanner from '@/components/expenses/offline-banner';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useOfflineSync } from '@/hooks/use-offline-sync';
 import { estimateUsd, formatVeRate, rateSourceLabels } from '@/lib/money';
 import { uuid } from '@/lib/utils';
 import { record, store } from '@/routes/expenses';
@@ -32,7 +35,31 @@ export default function Record({
 }: RecordExpenseProps) {
     const [sheetOpen, setSheetOpen] = useState(false);
     const [loadingRate, setLoadingRate] = useState(false);
-    const { data, setData, post, processing, errors, reset } = useForm({
+    const {
+        online,
+        items: pendingItems,
+        pendingCount,
+        syncing,
+        deviceLastKnownRate,
+        enqueueExpense,
+        dismissItem,
+        persistLastKnownRate,
+        syncNow,
+    } = useOfflineSync({
+        onSynced: () => {
+            router.reload({ only: ['monthTotals', 'recentExpenses'] });
+        },
+    });
+    const {
+        data,
+        setData,
+        post,
+        processing,
+        errors,
+        reset,
+        setError,
+        clearErrors,
+    } = useForm({
         client_uuid: uuid(),
         amount: '',
         currency: 'VES' as 'VES' | 'USD',
@@ -44,18 +71,28 @@ export default function Record({
         exchange_rate: '',
     });
 
+    const serverRate = todayRate?.data ?? lastKnownRate?.data ?? null;
+
+    useEffect(() => {
+        if (serverRate !== null) {
+            void persistLastKnownRate(serverRate);
+        }
+    }, [serverRate, persistLastKnownRate]);
+
     const isToday = data.spent_on === localToday();
     const manualMode = data.rate_mode === 'manual';
-    const quote = manualMode
+    const serverQuote = manualMode
         ? null
         : data.rate_mode === 'last_known'
           ? (lastKnownRate?.data ?? null)
           : isToday
             ? (todayRate?.data ?? null)
             : (proposedRate?.data ?? null);
+    const quote =
+        serverQuote ?? (!manualMode && !online ? deviceLastKnownRate : null);
     const effectiveRate = manualMode ? data.exchange_rate : (quote?.rate ?? '');
     const estimated = estimateUsd(data.amount, data.currency, effectiveRate);
-    const missingRate = !manualMode && quote === null;
+    const missingRate = online && !manualMode && quote === null;
     const missingManualRate = manualMode && data.exchange_rate.trim() === '';
 
     function onDateChange(value: string): void {
@@ -65,7 +102,7 @@ export default function Record({
             setData('rate_mode', 'auto');
         }
 
-        if (value !== localToday()) {
+        if (online && value !== localToday()) {
             router.reload({
                 only: ['proposedRate'],
                 data: { date: value },
@@ -75,8 +112,60 @@ export default function Record({
         }
     }
 
+    async function enqueueCurrentExpense(): Promise<void> {
+        clearErrors();
+
+        if (data.amount.trim() === '') {
+            setError('amount', 'Escribe un monto.');
+            return;
+        }
+
+        if (data.category_id === null) {
+            setError('category_id', 'Elige un renglón.');
+            return;
+        }
+
+        if (data.payment_method === null) {
+            setError('payment_method', 'Elige un método de pago.');
+            return;
+        }
+
+        const category = categories.data.find((c) => c.id === data.category_id);
+        const method = paymentMethods.find(
+            (m) => m.value === data.payment_method,
+        );
+
+        await enqueueExpense({
+            client_uuid: data.client_uuid,
+            amount: data.amount,
+            currency: data.currency,
+            category_id: data.category_id,
+            category_name: category?.name ?? 'Sin renglón',
+            payment_method: data.payment_method,
+            payment_method_label: method?.label ?? data.payment_method,
+            spent_on: data.spent_on,
+            notes: data.notes,
+            rate_mode: data.rate_mode === 'manual' ? 'manual' : 'auto',
+            exchange_rate:
+                data.rate_mode === 'manual' ? data.exchange_rate : '',
+            estimated_usd: estimated,
+        });
+
+        reset();
+        setData('client_uuid', uuid());
+        setData('spent_on', localToday());
+        toast.success(
+            'Gasto guardado sin conexión. Se sincronizará al volver la señal.',
+        );
+    }
+
     function submit(event: FormEvent): void {
         event.preventDefault();
+
+        if (!online) {
+            void enqueueCurrentExpense();
+            return;
+        }
 
         post(store.url(), {
             preserveScroll: true,
@@ -84,6 +173,10 @@ export default function Record({
                 reset();
                 setData('client_uuid', uuid());
                 setData('spent_on', localToday());
+            },
+            onNetworkError: () => {
+                void enqueueCurrentExpense();
+                return false;
             },
         });
     }
@@ -97,6 +190,14 @@ export default function Record({
                 className="grid h-full flex-1 gap-4 p-4 lg:grid-cols-2"
             >
                 <div className="flex flex-col gap-4">
+                <OfflineBanner
+                    online={online}
+                    items={pendingItems}
+                    pendingCount={pendingCount}
+                    syncing={syncing}
+                    onDismiss={(clientUuid) => void dismissItem(clientUuid)}
+                    onRetrySync={() => void syncNow()}
+                />
                 <header
                     data-test="rate-header"
                     className="grid gap-2 rounded-xl border border-sidebar-border/70 p-4 dark:border-sidebar-border"
