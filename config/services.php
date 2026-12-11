@@ -37,4 +37,16 @@ return [
         ],
     ],
 
+    'bcv' => [
+        'url' => env('BCV_URL', 'https://www.bcv.org.ve/'),
+        'timeout' => env('BCV_TIMEOUT', 10),
+        'connect_timeout' => env('BCV_CONNECT_TIMEOUT', 5),
+    ],
+
+    'dolarapi' => [
+        'url' => env('DOLARAPI_URL', 'https://ve.dolarapi.com/v1/dolares/oficial'),
+        'timeout' => env('DOLARAPI_TIMEOUT', 10),
+        'connect_timeout' => env('DOLARAPI_CONNECT_TIMEOUT', 5),
+    ],
+
 ];
