@@ -104,7 +104,7 @@ test('user can delete their account', function () {
 
     $response
         ->assertSessionHasNoErrors()
-        ->assertRedirect(route('home'));
+        ->assertRedirect(route('expenses.record'));
 
     $this->assertGuest();
     expect($user->fresh())->toBeNull();

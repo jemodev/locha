@@ -2,12 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Expense\RecordExpenseController;
+use App\Http\Controllers\Expense\StoreExpenseController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
-
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('/', RecordExpenseController::class)->name('expenses.record');
+    Route::post('/expenses', StoreExpenseController::class)->name('expenses.store');
 });
 
 require __DIR__.'/settings.php';

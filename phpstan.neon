@@ -11,8 +11,3 @@ parameters:
         - routes/
 
     level: 8
-
-    ignoreErrors:
-        -
-            identifier: trait.unused
-            path: app/Http/Requests/Concerns/ValidatesAndTransforms.php

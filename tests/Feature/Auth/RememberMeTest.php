@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Http;
 use Symfony\Component\HttpFoundation\Cookie;
 
 it('redirects guests to login from protected app routes', function (string $routeName): void {
@@ -12,7 +13,7 @@ it('redirects guests to login from protected app routes', function (string $rout
     $response->assertRedirect(route('login'));
     $this->assertGuest();
 })->with([
-    'dashboard' => ['dashboard'],
+    'record' => ['expenses.record'],
     'profile settings' => ['profile.edit'],
     'security settings' => ['security.edit'],
     'appearance settings' => ['appearance.edit'],
@@ -29,7 +30,7 @@ it('authenticates the owner and issues a remember cookie when remember is enable
 
     $recallerName = Auth::getRecallerName();
 
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $response->assertRedirect(route('expenses.record', absolute: false));
     $response->assertCookie($recallerName);
     $this->assertAuthenticatedAs($owner);
     expect($recallerName)->toStartWith('remember_web_')
@@ -54,9 +55,11 @@ it('authenticates automatically on the next request using the remember cookie wi
     $this->app['session']->flush();
     Auth::forgetGuards();
 
+    Http::fake();
+
     $response = $this
         ->withUnencryptedCookie($recallerName, (string) $rememberCookie?->getValue())
-        ->get(route('dashboard'));
+        ->get(route('expenses.record'));
 
     $response->assertOk();
     $this->assertAuthenticatedAs($owner);

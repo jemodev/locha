@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-test('returns a successful response', function () {
-    $response = $this->get(route('home'));
+test('guests are redirected to login from the home page', function () {
+    $response = $this->get(route('expenses.record'));
 
-    $response->assertOk();
+    $response->assertRedirect(route('login'));
 });
