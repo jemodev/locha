@@ -10,6 +10,9 @@ use Carbon\CarbonImmutable;
 
 final readonly class RateQuoteData
 {
+    /**
+     * @param  numeric-string  $rate
+     */
     public function __construct(
         public string $rate,
         public RateSource $source,
