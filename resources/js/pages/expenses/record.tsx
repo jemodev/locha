@@ -1,11 +1,18 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import type { FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import DateRateSheet from '@/components/expenses/date-rate-sheet';
+import NoRateNotice from '@/components/expenses/no-rate-notice';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { estimateUsd, formatVeAmount, formatVeRate } from '@/lib/money';
+import {
+    estimateUsd,
+    formatVeAmount,
+    formatVeRate,
+    rateSourceLabels,
+} from '@/lib/money';
 import { record, store } from '@/routes/expenses';
 import type { RecordExpenseProps } from '@/types/expenses';
 
@@ -17,12 +24,6 @@ function localToday(): string {
     return `${now.getFullYear()}-${month}-${day}`;
 }
 
-const sourceLabels: Record<string, string> = {
-    bcv: 'BCV',
-    fallback: 'Fuente alternativa',
-    manual: 'Manual',
-};
-
 export default function Record({
     categories,
     paymentMethods,
@@ -30,6 +31,8 @@ export default function Record({
     lastKnownRate,
     proposedRate,
 }: RecordExpenseProps) {
+    const [sheetOpen, setSheetOpen] = useState(false);
+    const [loadingRate, setLoadingRate] = useState(false);
     const { data, setData, post, processing, errors, reset } = useForm({
         client_uuid: crypto.randomUUID(),
         amount: '',
@@ -53,6 +56,8 @@ export default function Record({
             : (proposedRate?.data ?? null);
     const effectiveRate = manualMode ? data.exchange_rate : (quote?.rate ?? '');
     const estimated = estimateUsd(data.amount, data.currency, effectiveRate);
+    const missingRate = !manualMode && quote === null;
+    const missingManualRate = manualMode && data.exchange_rate.trim() === '';
 
     function onDateChange(value: string): void {
         setData('spent_on', value);
@@ -62,7 +67,12 @@ export default function Record({
         }
 
         if (value !== localToday()) {
-            router.reload({ only: ['proposedRate'], data: { date: value } });
+            router.reload({
+                only: ['proposedRate'],
+                data: { date: value },
+                onStart: () => setLoadingRate(true),
+                onFinish: () => setLoadingRate(false),
+            });
         }
     }
 
@@ -86,92 +96,65 @@ export default function Record({
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
                 <header
                     data-test="rate-header"
-                    className="rounded-xl border border-sidebar-border/70 p-4 dark:border-sidebar-border"
+                    className="grid gap-2 rounded-xl border border-sidebar-border/70 p-4 dark:border-sidebar-border"
                 >
-                    {quote !== null && (
-                        <p className="text-sm text-muted-foreground">
-                            {quote.date === localToday()
-                                ? 'Tasa de hoy'
-                                : `Tasa del ${quote.date}`}
-                            :{' '}
-                            <span className="text-base font-semibold text-foreground">
-                                {formatVeRate(Number(quote.rate))} Bs/$
-                            </span>{' '}
-                            · {sourceLabels[quote.source] ?? quote.source}
-                        </p>
-                    )}
-
-                    {manualMode && (
-                        <div className="grid gap-2">
-                            <Label htmlFor="exchange_rate">
-                                Tasa manual (Bs por $)
-                            </Label>
-                            <Input
-                                id="exchange_rate"
-                                name="exchange_rate"
-                                inputMode="decimal"
-                                placeholder="36,5000"
-                                value={data.exchange_rate}
-                                onChange={(event) =>
-                                    setData('exchange_rate', event.target.value)
-                                }
-                            />
-                            <InputError message={errors.exchange_rate} />
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="justify-start px-0"
-                                onClick={() => setData('rate_mode', 'auto')}
-                            >
-                                Volver a la tasa automática
-                            </Button>
-                        </div>
-                    )}
-
-                    {!manualMode && quote === null && (
-                        <div className="grid gap-2">
-                            <p className="text-sm font-medium">
-                                Sin tasa disponible para esta fecha.
-                            </p>
-                            {isToday && lastKnownRate !== null && (
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    data-test="use-last-known"
-                                    onClick={() =>
-                                        setData('rate_mode', 'last_known')
-                                    }
-                                >
-                                    Usar última tasa:{' '}
-                                    {formatVeRate(
-                                        Number(lastKnownRate.data.rate),
-                                    )}{' '}
-                                    Bs/$ del {lastKnownRate.data.date}
-                                </Button>
+                    <div className="flex items-start justify-between gap-2">
+                        <div className="grid gap-1">
+                            {quote !== null && (
+                                <p className="text-sm text-muted-foreground">
+                                    {quote.date === localToday()
+                                        ? 'Tasa de hoy'
+                                        : `Tasa del ${quote.date}`}
+                                    :{' '}
+                                    <span className="text-base font-semibold text-foreground">
+                                        {formatVeRate(Number(quote.rate))} Bs/$
+                                    </span>{' '}
+                                    · {rateSourceLabels[quote.source] ?? quote.source}
+                                </p>
                             )}
-                            <Button
-                                type="button"
-                                variant="outline"
-                                data-test="use-manual-rate"
-                                onClick={() => setData('rate_mode', 'manual')}
-                            >
-                                Escribir tasa manual
-                            </Button>
+                            {manualMode && (
+                                <p className="text-sm text-muted-foreground">
+                                    Tasa manual:{' '}
+                                    <span className="font-semibold text-foreground">
+                                        {data.exchange_rate !== ''
+                                            ? data.exchange_rate
+                                            : 'sin escribir'}
+                                    </span>
+                                </p>
+                            )}
+                            <p className="text-sm text-muted-foreground">
+                                Fecha: {data.spent_on}
+                            </p>
                             <InputError message={errors.exchange_rate} />
+                            <InputError message={errors.spent_on} />
                         </div>
-                    )}
+                        <DateRateSheet
+                            open={sheetOpen}
+                            onOpenChange={setSheetOpen}
+                            spentOn={data.spent_on}
+                            maxDate={localToday()}
+                            quote={quote}
+                            manualMode={manualMode}
+                            manualRate={data.exchange_rate}
+                            onDateChange={onDateChange}
+                            onToggleManual={() =>
+                                setData('rate_mode', manualMode ? 'auto' : 'manual')
+                            }
+                            onManualRateChange={(value) =>
+                                setData('exchange_rate', value)
+                            }
+                        />
+                    </div>
 
-                    {!manualMode && quote !== null && (
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="mt-1 justify-start px-0"
-                            onClick={() => setData('rate_mode', 'manual')}
-                        >
-                            Usar tasa manual
-                        </Button>
+                    {missingRate && (
+                        <NoRateNotice
+                            lastKnownRate={isToday ? (lastKnownRate?.data ?? null) : null}
+                            onUseLastKnown={() => setData('rate_mode', 'last_known')}
+                            onUseManual={() => {
+                                setData('rate_mode', 'manual');
+                                setSheetOpen(true);
+                            }}
+                        />
                     )}
                 </header>
 
@@ -280,21 +263,6 @@ export default function Record({
                     </div>
 
                     <div className="grid gap-2">
-                        <Label htmlFor="spent_on">Fecha</Label>
-                        <Input
-                            id="spent_on"
-                            name="spent_on"
-                            type="date"
-                            max={localToday()}
-                            value={data.spent_on}
-                            onChange={(event) =>
-                                onDateChange(event.target.value)
-                            }
-                        />
-                        <InputError message={errors.spent_on} />
-                    </div>
-
-                    <div className="grid gap-2">
                         <Label htmlFor="notes">Nota (opcional)</Label>
                         <Input
                             id="notes"
@@ -308,10 +276,16 @@ export default function Record({
                         <InputError message={errors.notes} />
                     </div>
 
+                    {(missingRate || missingManualRate) && (
+                        <p className="text-sm text-muted-foreground">
+                            Elige una tasa para continuar.
+                        </p>
+                    )}
+
                     <Button
                         type="submit"
                         data-test="save-expense"
-                        disabled={processing}
+                        disabled={processing || loadingRate || missingRate || missingManualRate}
                         className="h-12 text-base"
                     >
                         {processing ? 'Guardando…' : 'Guardar'}

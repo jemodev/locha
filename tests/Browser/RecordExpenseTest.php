@@ -52,10 +52,17 @@ it('keeps the effective rate contract when both sources are down', function (): 
         ->assertSee('Tasa del 2026-12-01')
         ->assertDontSee('Tasa de hoy');
 
-    $page->fill('spent_on', '2026-12-05')
-        ->assertSee('Tasa del 2026-12-01');
+    $page->click('@date-rate-trigger')
+        ->fill('sheet_spent_on', '2026-12-05')
+        ->assertSeeIn('[data-test="sheet-proposed-rate"]', 'Tasa del 2026-12-01')
+        ->click('@sheet-close')
+        ->assertSee('Tasa del 2026-12-01')
+        ->assertMissing('[data-test="sheet-close"]');
 
-    $page->fill('spent_on', '2026-11-01')
+    $page->click('@date-rate-trigger')
+        ->fill('sheet_spent_on', '2026-11-01')
+        ->assertSeeIn('[data-test="sheet-proposed-rate"]', 'Sin tasa para esta fecha')
+        ->click('@sheet-close')
         ->assertNotPresent('[data-test="use-last-known"]')
         ->assertSee('Sin tasa disponible');
 });

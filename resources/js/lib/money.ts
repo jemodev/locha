@@ -8,6 +8,12 @@ const rateFormatter = new Intl.NumberFormat('es-VE', {
     maximumFractionDigits: 4,
 });
 
+export const rateSourceLabels: Record<string, string> = {
+    bcv: 'BCV',
+    fallback: 'Fuente alternativa',
+    manual: 'Manual',
+};
+
 export function parseVeNumber(input: string): string {
     const trimmed = input.trim();
 
