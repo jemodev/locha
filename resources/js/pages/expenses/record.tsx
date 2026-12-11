@@ -1,11 +1,15 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Deferred, Head, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
+import CategoryTotals from '@/components/expenses/category-totals';
 import DateRateSheet from '@/components/expenses/date-rate-sheet';
 import ExpenseFields from '@/components/expenses/expense-fields';
+import ExpensesTable from '@/components/expenses/expenses-table';
 import NoRateNotice from '@/components/expenses/no-rate-notice';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { estimateUsd, formatVeRate, rateSourceLabels } from '@/lib/money';
+import { uuid } from '@/lib/utils';
 import { record, store } from '@/routes/expenses';
 import type { RecordExpenseProps } from '@/types/expenses';
 
@@ -23,11 +27,13 @@ export default function Record({
     todayRate,
     lastKnownRate,
     proposedRate,
+    monthTotals,
+    recentExpenses,
 }: RecordExpenseProps) {
     const [sheetOpen, setSheetOpen] = useState(false);
     const [loadingRate, setLoadingRate] = useState(false);
     const { data, setData, post, processing, errors, reset } = useForm({
-        client_uuid: crypto.randomUUID(),
+        client_uuid: uuid(),
         amount: '',
         currency: 'VES' as 'VES' | 'USD',
         category_id: null as number | null,
@@ -76,7 +82,7 @@ export default function Record({
             preserveScroll: true,
             onSuccess: () => {
                 reset();
-                setData('client_uuid', crypto.randomUUID());
+                setData('client_uuid', uuid());
                 setData('spent_on', localToday());
             },
         });
@@ -86,7 +92,11 @@ export default function Record({
         <>
             <Head title="Anotar" />
 
-            <div className="flex h-full flex-1 flex-col gap-4 p-4">
+            <div
+                data-test="record-layout"
+                className="grid h-full flex-1 gap-4 p-4 lg:grid-cols-2"
+            >
+                <div className="flex flex-col gap-4">
                 <header
                     data-test="rate-header"
                     className="grid gap-2 rounded-xl border border-sidebar-border/70 p-4 dark:border-sidebar-border"
@@ -184,6 +194,31 @@ export default function Record({
                         {processing ? 'Guardando…' : 'Guardar'}
                     </Button>
                 </form>
+                </div>
+
+                <div
+                    data-test="record-right-column"
+                    className="flex flex-col gap-4"
+                >
+                    <Deferred
+                        data={['monthTotals', 'recentExpenses']}
+                        fallback={
+                            <div className="grid gap-4">
+                                <Skeleton className="h-3 w-full rounded-full" />
+                                <Skeleton className="h-24 w-full rounded-xl" />
+                                <Skeleton className="h-40 w-full rounded-xl" />
+                            </div>
+                        }
+                    >
+                        <section className="grid gap-2 rounded-xl border border-sidebar-border/70 p-4 dark:border-sidebar-border">
+                            <p className="text-sm text-muted-foreground">
+                                Totales del mes por renglón
+                            </p>
+                            <CategoryTotals categories={monthTotals?.data ?? []} />
+                        </section>
+                        <ExpensesTable expenses={recentExpenses?.data ?? []} />
+                    </Deferred>
+                </div>
             </div>
         </>
     );

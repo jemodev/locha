@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Models\Category;
 use App\Models\ExchangeRate;
+use App\Models\Expense;
 use App\Models\User;
 use Database\Seeders\CategorySeeder;
 use Illuminate\Support\Facades\Http;
@@ -125,4 +127,40 @@ it('proposes null for a date before every stored rate', function (): void {
         ->get(route('expenses.record', ['date' => '2026-12-01']))
         ->assertOk()
         ->assertJsonPath('props.proposedRate', null);
+});
+
+it('defers month totals and recent expenses on the first load', function (): void {
+    Http::fake();
+    Expense::factory()->create(['spent_on' => now()->toDateString()]);
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('expenses.record'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->missing('monthTotals')
+            ->missing('recentExpenses'));
+});
+
+it('provides month totals and recent expenses on partial reload', function (): void {
+    Http::fake();
+    $this->seed(CategorySeeder::class);
+    $expense = Expense::factory()->create([
+        'spent_on' => now()->toDateString(),
+        'amount_usd' => '6.73',
+        'category_id' => Category::query()->where('slug', 'mercado')->first()->id,
+    ]);
+
+    $this->actingAs(User::factory()->create())
+        ->withHeaders([
+            'X-Inertia' => 'true',
+            'X-Inertia-Version' => hash_file('xxh128', public_path('build/manifest.json')),
+            'X-Inertia-Partial-Component' => 'expenses/record',
+            'X-Inertia-Partial-Data' => 'monthTotals,recentExpenses',
+        ])
+        ->get(route('expenses.record'))
+        ->assertOk()
+        ->assertJsonPath('props.monthTotals.data.0.name', 'Mercado')
+        ->assertJsonPath('props.monthTotals.data.0.total', '6.73')
+        ->assertJsonPath('props.recentExpenses.data.0.id', $expense->id)
+        ->assertJsonPath('props.recentExpenses.data.0.category.name', 'Mercado');
 });

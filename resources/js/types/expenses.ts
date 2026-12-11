@@ -23,6 +23,8 @@ export type RecordExpenseProps = {
     todayRate: { data: RateQuote } | null;
     lastKnownRate: { data: RateQuote } | null;
     proposedRate?: { data: RateQuote } | null;
+    monthTotals?: { data: CategoryTotal[] };
+    recentExpenses?: { data: Expense[] };
 };
 
 export type Expense = {
