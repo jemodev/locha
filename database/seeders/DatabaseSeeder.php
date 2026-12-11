@@ -4,24 +4,29 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Actions\Owner\CreateOwnerAction;
+use App\DataTransferObjects\Owner\CreateOwnerData;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
-class DatabaseSeeder extends Seeder
+final class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
     /**
      * Seed the application's database.
      */
-    public function run(): void
+    public function run(CreateOwnerAction $createOwner): void
     {
-        // User::factory(10)->create();
+        if (User::query()->exists()) {
+            return;
+        }
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        $createOwner(new CreateOwnerData(
+            name: 'Owner',
+            email: 'owner@locha.test',
+            password: 'password',
+        ));
     }
 }
