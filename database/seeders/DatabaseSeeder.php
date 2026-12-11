@@ -19,6 +19,8 @@ final class DatabaseSeeder extends Seeder
      */
     public function run(CreateOwnerAction $createOwner): void
     {
+        $this->call(CategorySeeder::class);
+
         if (User::query()->exists()) {
             return;
         }
