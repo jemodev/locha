@@ -1,18 +1,11 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import DateRateSheet from '@/components/expenses/date-rate-sheet';
+import ExpenseFields from '@/components/expenses/expense-fields';
 import NoRateNotice from '@/components/expenses/no-rate-notice';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import {
-    estimateUsd,
-    formatVeAmount,
-    formatVeRate,
-    rateSourceLabels,
-} from '@/lib/money';
+import { estimateUsd, formatVeRate, rateSourceLabels } from '@/lib/money';
 import { record, store } from '@/routes/expenses';
 import type { RecordExpenseProps } from '@/types/expenses';
 
@@ -159,122 +152,22 @@ export default function Record({
                 </header>
 
                 <form onSubmit={submit} className="flex flex-1 flex-col gap-4">
-                    <div className="grid gap-2">
-                        <div className="flex items-center justify-between gap-2">
-                            <Label htmlFor="amount" className="sr-only">
-                                Monto
-                            </Label>
-                            <ToggleGroup
-                                type="single"
-                                variant="outline"
-                                value={data.currency}
-                                onValueChange={(value) => {
-                                    if (value === 'VES' || value === 'USD') {
-                                        setData('currency', value);
-                                    }
-                                }}
-                            >
-                                <ToggleGroupItem
-                                    value="VES"
-                                    aria-label="Bolívares"
-                                >
-                                    Bs
-                                </ToggleGroupItem>
-                                <ToggleGroupItem value="USD" aria-label="Dólares">
-                                    $
-                                </ToggleGroupItem>
-                            </ToggleGroup>
-                        </div>
-                        <Input
-                            id="amount"
-                            name="amount"
-                            inputMode="decimal"
-                            autoComplete="off"
-                            placeholder="0,00"
-                            className="h-16 text-3xl font-semibold"
-                            value={data.amount}
-                            onChange={(event) =>
-                                setData('amount', event.target.value)
-                            }
-                        />
-                        <InputError message={errors.amount} />
-                        <p
-                            data-test="usd-equivalent"
-                            className="text-sm text-muted-foreground"
-                        >
-                            {estimated !== null
-                                ? `≈ ${formatVeAmount(estimated)} $`
-                                : 'Equivalente en $'}
-                        </p>
-                    </div>
-
-                    <div className="grid gap-2">
-                        <Label>Renglón</Label>
-                        <div className="grid grid-cols-3 gap-2">
-                            {categories.data.map((category) => (
-                                <Button
-                                    key={category.id}
-                                    type="button"
-                                    data-test="category-button"
-                                    variant={
-                                        data.category_id === category.id
-                                            ? 'default'
-                                            : 'outline'
-                                    }
-                                    aria-pressed={
-                                        data.category_id === category.id
-                                    }
-                                    onClick={() =>
-                                        setData('category_id', category.id)
-                                    }
-                                >
-                                    {category.name}
-                                </Button>
-                            ))}
-                        </div>
-                        <InputError message={errors.category_id} />
-                    </div>
-
-                    <div className="grid gap-2">
-                        <Label>Método de pago</Label>
-                        <div className="flex flex-wrap gap-2">
-                            {paymentMethods.map((method) => (
-                                <Button
-                                    key={method.value}
-                                    type="button"
-                                    data-test="payment-method-button"
-                                    variant={
-                                        data.payment_method === method.value
-                                            ? 'default'
-                                            : 'outline'
-                                    }
-                                    aria-pressed={
-                                        data.payment_method === method.value
-                                    }
-                                    onClick={() =>
-                                        setData('payment_method', method.value)
-                                    }
-                                >
-                                    {method.label}
-                                </Button>
-                            ))}
-                        </div>
-                        <InputError message={errors.payment_method} />
-                    </div>
-
-                    <div className="grid gap-2">
-                        <Label htmlFor="notes">Nota (opcional)</Label>
-                        <Input
-                            id="notes"
-                            name="notes"
-                            maxLength={500}
-                            value={data.notes}
-                            onChange={(event) =>
-                                setData('notes', event.target.value)
-                            }
-                        />
-                        <InputError message={errors.notes} />
-                    </div>
+                    <ExpenseFields
+                        amount={data.amount}
+                        currency={data.currency}
+                        categoryId={data.category_id}
+                        paymentMethod={data.payment_method}
+                        notes={data.notes}
+                        estimated={estimated}
+                        categories={categories.data}
+                        paymentMethods={paymentMethods}
+                        errors={errors}
+                        onAmountChange={(value) => setData('amount', value)}
+                        onCurrencyChange={(value) => setData('currency', value)}
+                        onCategoryChange={(value) => setData('category_id', value)}
+                        onMethodChange={(value) => setData('payment_method', value)}
+                        onNotesChange={(value) => setData('notes', value)}
+                    />
 
                     {(missingRate || missingManualRate) && (
                         <p className="text-sm text-muted-foreground">

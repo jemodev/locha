@@ -14,6 +14,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/expenses', StoreExpenseController::class)->name('expenses.store');
     Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
     Route::get('/expenses/csv', ExportExpensesController::class)->name('expenses.export');
+    Route::get('/expenses/{expense}/edit', [ExpenseController::class, 'edit'])->name('expenses.edit');
+    Route::put('/expenses/{expense}', [ExpenseController::class, 'update'])->name('expenses.update');
     Route::get('/month', MonthSummaryController::class)->name('expenses.month');
 });
 

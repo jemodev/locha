@@ -67,3 +67,10 @@ export type MonthSummaryProps = {
     total: string;
     categories: { data: CategoryTotal[] };
 };
+
+export type EditExpenseProps = {
+    expense: { data: Expense };
+    categories: { data: Category[] };
+    paymentMethods: PaymentMethodOption[];
+    proposedRate?: { data: RateQuote } | null;
+};
