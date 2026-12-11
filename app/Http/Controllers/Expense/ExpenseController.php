@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Expense;
 use App\Actions\Expense\DeleteExpenseAction;
 use App\Actions\Expense\UpdateExpenseAction;
 use App\Actions\Rates\ResolveTodayExchangeRateAction;
-use App\Exceptions\Rates\RateUnavailableException;
 use App\Http\Concerns\ResolvesExpenseFormProps;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Expense\IndexExpenseRequest;
@@ -20,7 +19,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -59,13 +57,7 @@ final class ExpenseController extends Controller
 
     public function update(UpdateExpenseRequest $request, Expense $expense, UpdateExpenseAction $updateExpense): RedirectResponse
     {
-        try {
-            $updateExpense($expense, $request->toDto());
-        } catch (RateUnavailableException) {
-            throw ValidationException::withMessages([
-                'exchange_rate' => 'No hay tasa disponible para esa fecha. Usa la última tasa conocida o escribe una tasa manual.',
-            ]);
-        }
+        $updateExpense($expense, $request->toDto());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Gasto actualizado.']);
 
