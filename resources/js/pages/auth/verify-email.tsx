@@ -1,8 +1,7 @@
 import { Form, Head } from '@inertiajs/react';
-import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { logout } from '@/routes';
+import { logoutAndClearQueue } from '@/lib/logout';
 import { send } from '@/routes/verification';
 
 export default function VerifyEmail({ status }: { status?: string }) {
@@ -28,12 +27,15 @@ export default function VerifyEmail({ status }: { status?: string }) {
                             Reenviar correo de verificación
                         </Button>
 
-                        <TextLink
-                            href={logout()}
-                            className="mx-auto block text-sm"
+                        <button
+                            type="button"
+                            onClick={() => {
+                                void logoutAndClearQueue();
+                            }}
+                            className="mx-auto block cursor-pointer text-sm text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current dark:decoration-neutral-500"
                         >
                             Cerrar sesión
-                        </TextLink>
+                        </button>
                     </>
                 )}
             </Form>

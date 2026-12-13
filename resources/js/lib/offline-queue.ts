@@ -94,6 +94,20 @@ export async function remove(clientUuid: string): Promise<void> {
     await db.delete('pendingExpenses', clientUuid);
 }
 
+export async function clear(): Promise<void> {
+    if (typeof indexedDB === 'undefined') {
+        return;
+    }
+
+    try {
+        const db = await getDb();
+
+        await db.clear('pendingExpenses');
+    } catch {
+        // IndexedDB may be unavailable; never block logout.
+    }
+}
+
 export async function markRejected(
     clientUuid: string,
     errors: Record<string, string[]>,

@@ -15,6 +15,7 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { clear as clearOfflineQueue } from '@/lib/offline-queue';
 
 export default function DeleteUser() {
     const passwordInput = useRef<HTMLInputElement>(null);
@@ -58,6 +59,9 @@ export default function DeleteUser() {
                             {...ProfileController.destroy.form()}
                             options={{
                                 preserveScroll: true,
+                            }}
+                            onSuccess={() => {
+                                void clearOfflineQueue();
                             }}
                             onError={() => passwordInput.current?.focus()}
                             resetOnSuccess
