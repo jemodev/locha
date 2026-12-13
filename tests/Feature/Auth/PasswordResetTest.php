@@ -43,10 +43,38 @@ test('reset password screen can be rendered', function () {
     });
 });
 
-test('password can be reset with valid token', function () {
+test('reset password link request returns the same response for unknown emails without sending a notification', function () {
     Notification::fake();
 
-    $user = User::factory()->create();
+    $existing = User::factory()->create();
+
+    $existingResponse = $this->from(route('password.request'))
+        ->post(route('password.email'), ['email' => $existing->email]);
+    $existingStatus = session('status');
+
+    $throttledResponse = $this->from(route('password.request'))
+        ->post(route('password.email'), ['email' => $existing->email]);
+    $throttledStatus = session('status');
+
+    Notification::fake();
+
+    $unknownResponse = $this->from(route('password.request'))
+        ->post(route('password.email'), ['email' => 'missing@example.com']);
+    $unknownStatus = session('status');
+
+    $existingResponse->assertRedirect(route('password.request'))->assertSessionHasNoErrors();
+    $throttledResponse->assertRedirect(route('password.request'))->assertSessionHasNoErrors();
+    $unknownResponse->assertRedirect(route('password.request'))->assertSessionHasNoErrors();
+    expect($throttledStatus)->toBe($existingStatus)
+        ->and($unknownStatus)->toBe($existingStatus)
+        ->and($unknownStatus)->not->toBeNull();
+    Notification::assertNothingSent();
+});
+
+test('password can be reset with valid token and allows login only with the new password', function () {
+    Notification::fake();
+
+    $user = User::factory()->create(['password' => 'OldPassword123!']);
 
     $this->post(route('password.email'), ['email' => $user->email]);
 
@@ -54,8 +82,8 @@ test('password can be reset with valid token', function () {
         $response = $this->post(route('password.update'), [
             'token' => $notification->token,
             'email' => $user->email,
-            'password' => 'password',
-            'password_confirmation' => 'password',
+            'password' => 'NewPassword123!',
+            'password_confirmation' => 'NewPassword123!',
         ]);
 
         $response
@@ -64,6 +92,18 @@ test('password can be reset with valid token', function () {
 
         return true;
     });
+
+    $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'OldPassword123!',
+    ]);
+    $this->assertGuest();
+
+    $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'NewPassword123!',
+    ])->assertRedirect(route('expenses.record'));
+    $this->assertAuthenticatedAs($user);
 });
 
 test('password cannot be reset with invalid token', function () {
