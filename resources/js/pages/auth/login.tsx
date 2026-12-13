@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { register } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 import PasskeyVerify from '@/components/passkey-verify';
@@ -14,9 +15,14 @@ import PasskeyVerify from '@/components/passkey-verify';
 type Props = {
     status?: string;
     canResetPassword: boolean;
+    canRegister: boolean;
 };
 
-export default function Login({ status, canResetPassword }: Props) {
+export default function Login({
+    status,
+    canResetPassword,
+    canRegister,
+}: Props) {
     return (
         <>
             <Head title="Entrar" />
@@ -115,10 +121,18 @@ export default function Login({ status, canResetPassword }: Props) {
                 )}
             </Form>
 
-            <p className="mt-auto text-[13px] leading-normal text-muted-foreground">
-                Uso personal · un solo usuario. Con “Recordarme”, la app abre
-                directo en el monto.
-            </p>
+            {canRegister && (
+                <p className="mt-auto text-center text-sm text-muted-foreground">
+                    ¿No tienes cuenta?{' '}
+                    <TextLink
+                        href={register()}
+                        tabIndex={6}
+                        data-test="register-link"
+                    >
+                        Crear cuenta
+                    </TextLink>
+                </p>
+            )}
 
             {status && (
                 <div className="mb-4 text-center text-sm font-medium text-primary">
