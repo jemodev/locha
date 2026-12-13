@@ -23,9 +23,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/expenses/sync', SyncExpenseController::class)->name('expenses.sync');
     Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
     Route::get('/expenses/csv', ExportExpensesController::class)->name('expenses.export');
-    Route::get('/expenses/{expense}/edit', [ExpenseController::class, 'edit'])->name('expenses.edit');
+    Route::get('/expenses/{expense}/edit', [ExpenseController::class, 'edit'])->can('update', 'expense')->name('expenses.edit');
     Route::put('/expenses/{expense}', [ExpenseController::class, 'update'])->name('expenses.update');
-    Route::delete('/expenses/{expense}', [ExpenseController::class, 'destroy'])->name('expenses.destroy');
+    Route::delete('/expenses/{expense}', [ExpenseController::class, 'destroy'])->can('delete', 'expense')->name('expenses.destroy');
     Route::get('/month', MonthSummaryController::class)->name('expenses.month');
 });
 

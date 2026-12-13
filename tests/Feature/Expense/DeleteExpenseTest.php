@@ -18,7 +18,7 @@ it('deletes the expense and redirects to its month with a toast', function (): v
     Http::fake();
     $expense = Expense::factory()->create(['spent_on' => '2026-11-03']);
 
-    $response = $this->actingAs(User::factory()->create())
+    $response = $this->actingAs($expense->user)
         ->delete(route('expenses.destroy', $expense));
 
     $response->assertRedirect(route('expenses.index', ['month' => '2026-11']));
@@ -26,11 +26,24 @@ it('deletes the expense and redirects to its month with a toast', function (): v
     $this->assertDatabaseMissing('expenses', ['id' => $expense->id]);
 });
 
+it('forbids another user from deleting an expense', function (): void {
+    Http::fake();
+    $owner = User::factory()->create();
+    $other = User::factory()->create();
+    $expense = Expense::factory()->for($owner)->create(['spent_on' => '2026-11-03']);
+
+    $this->actingAs($other)
+        ->delete(route('expenses.destroy', $expense))
+        ->assertForbidden();
+
+    $this->assertDatabaseHas('expenses', ['id' => $expense->id, 'user_id' => $owner->id]);
+});
+
 it('stops counting the deleted expense in totals and csv', function (): void {
     Http::fake();
     ExchangeRate::factory()->bcv()->create(['date' => '2026-11-01', 'rate' => '36.5000']);
-    $expense = Expense::factory()->create(['spent_on' => '2026-11-03', 'amount_usd' => '6.73']);
     $user = User::factory()->create();
+    $expense = Expense::factory()->for($user)->create(['spent_on' => '2026-11-03', 'amount_usd' => '6.73']);
 
     $this->actingAs($user)->delete(route('expenses.destroy', $expense));
 

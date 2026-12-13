@@ -25,7 +25,7 @@ it('shows the edit screen with the expense and the catalog props', function (): 
         'category_id' => Category::query()->ordered()->first()->id,
     ]);
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs($expense->user)
         ->get(route('expenses.edit', $expense))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -47,7 +47,7 @@ it('updates the expense with a manual rate and redirects to the month list', fun
         'spent_on' => '2026-12-05',
     ]);
 
-    $response = $this->actingAs(User::factory()->create())
+    $response = $this->actingAs($expense->user)
         ->put(route('expenses.update', $expense), [
             'amount' => '245,60',
             'currency' => 'VES',
@@ -69,6 +69,41 @@ it('updates the expense with a manual rate and redirects to the month list', fun
     ]);
 });
 
+it('forbids another user from editing or updating an expense', function (): void {
+    Http::fake();
+    $owner = User::factory()->create();
+    $other = User::factory()->create();
+    $expense = Expense::factory()->for($owner)->create([
+        'amount' => '245.60',
+        'notes' => 'original',
+        'spent_on' => '2026-12-05',
+    ]);
+
+    $this->actingAs($other)
+        ->get(route('expenses.edit', $expense))
+        ->assertForbidden();
+
+    $this->actingAs($other)
+        ->put(route('expenses.update', $expense), [
+            'amount' => '999,00',
+            'currency' => 'VES',
+            'category_id' => $expense->category_id,
+            'payment_method' => 'cash',
+            'spent_on' => '2026-12-05',
+            'notes' => 'tampered',
+            'rate_mode' => 'manual',
+            'exchange_rate' => '40,0000',
+        ])
+        ->assertForbidden();
+
+    $this->assertDatabaseHas('expenses', [
+        'id' => $expense->id,
+        'user_id' => $owner->id,
+        'amount' => 245.60,
+        'notes' => 'original',
+    ]);
+});
+
 it('rejects invalid fields', function (string $field, array $overrides): void {
     $expense = Expense::factory()->create(['spent_on' => '2026-12-05']);
 
@@ -82,7 +117,7 @@ it('rejects invalid fields', function (string $field, array $overrides): void {
         'rate_mode' => 'auto',
     ], $overrides);
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs($expense->user)
         ->put(route('expenses.update', $expense), $payload)
         ->assertInvalid([$field]);
 })->with([
@@ -100,7 +135,7 @@ it('proposes today rate on partial reload the same way the save resolves it', fu
     ]);
     $expense = Expense::factory()->create(['spent_on' => '2026-12-10']);
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs($expense->user)
         ->withHeaders([
             'X-Inertia' => 'true',
             'X-Inertia-Version' => hash_file('xxh128', public_path('build/manifest.json')),
@@ -130,7 +165,7 @@ it('rejects with a generic error when the new date has no rate', function (): vo
     ]);
     $expense = Expense::factory()->create(['spent_on' => '2026-12-05']);
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs($expense->user)
         ->put(route('expenses.update', $expense), [
             'amount' => '245,60',
             'currency' => 'VES',

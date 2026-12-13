@@ -10,8 +10,9 @@ use Illuminate\Support\Facades\Http;
 it('keeps the expense when the deletion is cancelled', function (): void {
     $this->seed(CategorySeeder::class);
     Http::fake();
-    $expense = Expense::factory()->create(['spent_on' => '2026-12-05']);
-    $this->actingAs(User::factory()->create());
+    $user = User::factory()->create();
+    $expense = Expense::factory()->for($user)->create(['spent_on' => '2026-12-05']);
+    $this->actingAs($user);
 
     $page = visit('/expenses/'.$expense->id.'/edit')->on()->mobile();
 
@@ -27,8 +28,9 @@ it('keeps the expense when the deletion is cancelled', function (): void {
 it('deletes the expense when the deletion is confirmed', function (): void {
     $this->seed(CategorySeeder::class);
     Http::fake();
-    $expense = Expense::factory()->create(['spent_on' => '2026-12-05']);
-    $this->actingAs(User::factory()->create());
+    $user = User::factory()->create();
+    $expense = Expense::factory()->for($user)->create(['spent_on' => '2026-12-05']);
+    $this->actingAs($user);
 
     $page = visit('/expenses/'.$expense->id.'/edit')->on()->mobile();
 

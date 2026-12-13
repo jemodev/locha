@@ -10,6 +10,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\RateMode;
 use App\Http\Requests\Concerns\ValidatesAndTransforms;
 use App\Http\Requests\Expense\Concerns\ValidatesExpenseFields;
+use App\Models\Expense;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -17,6 +18,13 @@ final class UpdateExpenseRequest extends FormRequest
 {
     use ValidatesAndTransforms;
     use ValidatesExpenseFields;
+
+    public function authorize(): bool
+    {
+        $expense = $this->route('expense');
+
+        return $expense instanceof Expense && ($this->user()?->can('update', $expense) ?? false);
+    }
 
     /**
      * Get the validation rules that apply to the request.
