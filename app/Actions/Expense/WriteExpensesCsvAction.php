@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Expense;
 
 use App\Models\Expense;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 
 final readonly class WriteExpensesCsvAction
@@ -12,13 +13,14 @@ final readonly class WriteExpensesCsvAction
     /**
      * @param  resource  $stream
      */
-    public function __invoke(CarbonImmutable $month, $stream): void
+    public function __invoke(User $user, CarbonImmutable $month, $stream): void
     {
         fwrite($stream, "\xEF\xBB\xBF");
 
         $this->putRow($stream, ['fecha', 'renglón', 'método de pago', 'monto', 'moneda', 'tasa', 'fuente de tasa', 'USD']);
 
         $expenses = Expense::query()
+            ->forUser($user)
             ->inMonth($month)
             ->with('category')
             ->chronological()

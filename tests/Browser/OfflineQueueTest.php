@@ -133,12 +133,13 @@ it('marks a queued expense as rejected on 422 without retrying in a loop', funct
 
 it('disables Mes, CSV, Editar and Borrar with Requiere conexión when offline', function (): void {
     $this->seed(CategorySeeder::class);
+    $user = User::factory()->create();
     ExchangeRate::factory()->bcv()->create(['date' => now()->toDateString(), 'rate' => '36.5000']);
-    $expense = Expense::factory()->create([
+    $expense = Expense::factory()->for($user)->create([
         'spent_on' => now()->toDateString(),
     ]);
     Http::fake();
-    $this->actingAs(User::factory()->create());
+    $this->actingAs($user);
 
     $page = visit('/');
     $page->assertSee('Totales del mes por renglón');

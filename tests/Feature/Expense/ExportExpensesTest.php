@@ -14,9 +14,10 @@ it('redirects guests to login', function (): void {
 
 it('streams the month csv with bom, header and chronological rows', function (): void {
     Http::fake();
+    $user = User::factory()->create();
     $category = Category::factory()->create(['name' => 'Mercado', 'slug' => 'mercado']);
     ExchangeRate::factory()->bcv()->create(['date' => '2026-11-01', 'rate' => '36.5000']);
-    Expense::factory()->create([
+    Expense::factory()->for($user)->create([
         'category_id' => $category->id,
         'amount' => '245.60',
         'currency' => 'VES',
@@ -26,7 +27,7 @@ it('streams the month csv with bom, header and chronological rows', function ():
         'payment_method' => 'cash',
         'spent_on' => '2026-11-03',
     ]);
-    Expense::factory()->create([
+    Expense::factory()->for($user)->create([
         'category_id' => $category->id,
         'amount' => '10.00',
         'currency' => 'USD',
@@ -36,9 +37,9 @@ it('streams the month csv with bom, header and chronological rows', function ():
         'payment_method' => 'usdt_binance',
         'spent_on' => '2026-11-01',
     ]);
-    Expense::factory()->create(['spent_on' => '2026-12-01']);
+    Expense::factory()->for($user)->create(['spent_on' => '2026-12-01']);
 
-    $response = $this->actingAs(User::factory()->create())
+    $response = $this->actingAs($user)
         ->get(route('expenses.export', ['month' => '2026-11']));
 
     $response->assertOk();
@@ -54,6 +55,41 @@ it('streams the month csv with bom, header and chronological rows', function ():
         ->and($lines[1])->toBe('01/11/2026;Mercado;USDT (Binance);10,00;USD;36,5000;bcv;10,00')
         ->and($lines[2])->toBe('03/11/2026;Mercado;Efectivo;245,60;VES;36,5000;bcv;6,73')
         ->and($lines)->toHaveCount(3);
+});
+
+it('exports only the authenticated user expenses in csv', function (): void {
+    Http::fake();
+    $alice = User::factory()->create();
+    $bob = User::factory()->create();
+    $category = Category::factory()->create(['name' => 'Mercado', 'slug' => 'mercado']);
+    Expense::factory()->for($alice)->create([
+        'category_id' => $category->id,
+        'amount' => '10.00',
+        'currency' => 'USD',
+        'exchange_rate' => '36.5000',
+        'rate_source' => 'bcv',
+        'amount_usd' => '10.00',
+        'payment_method' => 'cash',
+        'spent_on' => '2026-11-03',
+    ]);
+    Expense::factory()->for($bob)->create([
+        'category_id' => $category->id,
+        'amount' => '99.00',
+        'currency' => 'USD',
+        'exchange_rate' => '36.5000',
+        'rate_source' => 'bcv',
+        'amount_usd' => '99.00',
+        'payment_method' => 'cash',
+        'spent_on' => '2026-11-04',
+    ]);
+
+    $response = $this->actingAs($alice)->get(route('expenses.export', ['month' => '2026-11']));
+
+    $response->assertOk();
+    $lines = explode("\n", trim(substr($response->streamedContent(), 3)));
+
+    expect($lines)->toHaveCount(2)
+        ->and($lines[1])->toBe('03/11/2026;Mercado;Efectivo;10,00;USD;36,5000;bcv;10,00');
 });
 
 it('streams only the header for an empty month', function (): void {

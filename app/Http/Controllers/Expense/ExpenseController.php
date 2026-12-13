@@ -15,6 +15,7 @@ use App\Http\Resources\Expense\ExpenseResource;
 use App\Http\Resources\Rates\RateQuoteResource;
 use App\Models\ExchangeRate;
 use App\Models\Expense;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -28,9 +29,12 @@ final class ExpenseController extends Controller
 
     public function index(IndexExpenseRequest $request): Response
     {
+        /** @var User $user */
+        $user = $request->user();
         $month = $request->month();
 
         $expenses = Expense::query()
+            ->forUser($user)
             ->inMonth($month)
             ->with('category')
             ->recentFirst()

@@ -6,6 +6,7 @@ namespace App\Services\Expense;
 
 use App\Models\Category;
 use App\Models\Expense;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use stdClass;
@@ -15,9 +16,9 @@ final readonly class CategoryTotalsService
     /**
      * @return array{total: string, categories: Collection<int, stdClass>}
      */
-    public function forMonth(CarbonImmutable $month): array
+    public function forMonth(User $user, CarbonImmutable $month): array
     {
-        $totals = Expense::query()->inMonth($month)->totalsByCategory()->keyBy('category_id');
+        $totals = Expense::query()->forUser($user)->inMonth($month)->totalsByCategory()->keyBy('category_id');
 
         $total = number_format($totals->sum(fn (object $row): float => (float) $row->total), 2, '.', '');
 

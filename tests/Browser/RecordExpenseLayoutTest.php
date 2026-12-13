@@ -11,9 +11,10 @@ use Illuminate\Support\Facades\Http;
 it('shows two columns on desktop and stacks on mobile', function (): void {
     $this->seed(CategorySeeder::class);
     Http::fake();
+    $user = User::factory()->create();
     ExchangeRate::factory()->bcv()->create(['date' => now()->toDateString(), 'rate' => '36.5000']);
-    Expense::factory()->create(['spent_on' => now()->toDateString()]);
-    $this->actingAs(User::factory()->create());
+    Expense::factory()->for($user)->create(['spent_on' => now()->toDateString()]);
+    $this->actingAs($user);
 
     $desktop = visit('/');
 

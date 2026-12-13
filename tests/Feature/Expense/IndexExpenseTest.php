@@ -14,13 +14,14 @@ it('redirects guests to login', function (): void {
 
 it('lists only the requested month newest first with navigation months', function (): void {
     Http::fake();
-    $early = Expense::factory()->create(['spent_on' => '2026-11-03']);
-    $lateFirst = Expense::factory()->create(['spent_on' => '2026-11-20']);
-    $lateSecond = Expense::factory()->create(['spent_on' => '2026-11-20']);
-    Expense::factory()->create(['spent_on' => '2026-12-01']);
+    $user = User::factory()->create();
+    $early = Expense::factory()->for($user)->create(['spent_on' => '2026-11-03']);
+    $lateFirst = Expense::factory()->for($user)->create(['spent_on' => '2026-11-20']);
+    $lateSecond = Expense::factory()->for($user)->create(['spent_on' => '2026-11-20']);
+    Expense::factory()->for($user)->create(['spent_on' => '2026-12-01']);
     ExchangeRate::factory()->create(['date' => '2026-11-01', 'rate' => '36.5000']);
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs($user)
         ->get(route('expenses.index', ['month' => '2026-11']))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -34,13 +35,31 @@ it('lists only the requested month newest first with navigation months', functio
             ->where('expenses.data.2.id', $early->id));
 });
 
+it('lists only the authenticated user expenses for the month', function (): void {
+    Http::fake();
+    $alice = User::factory()->create();
+    $bob = User::factory()->create();
+    $aliceExpense = Expense::factory()->for($alice)->create(['spent_on' => '2026-11-05']);
+    Expense::factory()->for($bob)->create(['spent_on' => '2026-11-10']);
+    ExchangeRate::factory()->bcv()->create(['date' => '2026-11-01', 'rate' => '36.5000']);
+
+    $this->actingAs($alice)
+        ->get(route('expenses.index', ['month' => '2026-11']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('expenses.data', 1)
+            ->where('expenses.data.0.id', $aliceExpense->id)
+            ->has('dayRates.2026-11-05')
+            ->missing('dayRates.2026-11-10'));
+});
+
 it('exposes the effective rate per day for weekends and pre-month rates', function (): void {
     Http::fake();
+    $user = User::factory()->create();
     ExchangeRate::factory()->fallback()->create(['date' => '2026-10-20', 'rate' => '30.0000']);
     ExchangeRate::factory()->bcv()->create(['date' => '2026-12-04', 'rate' => '36.5000']);
-    Expense::factory()->create(['spent_on' => '2026-12-05']);
-    Expense::factory()->create(['spent_on' => '2026-11-03']);
-    $user = User::factory()->create();
+    Expense::factory()->for($user)->create(['spent_on' => '2026-12-05']);
+    Expense::factory()->for($user)->create(['spent_on' => '2026-11-03']);
 
     $this->actingAs($user)
         ->get(route('expenses.index', ['month' => '2026-12']))
@@ -61,9 +80,10 @@ it('exposes the effective rate per day for weekends and pre-month rates', functi
 
 it('defaults to the current month', function (): void {
     Http::fake();
-    Expense::factory()->create(['spent_on' => now()->toDateString()]);
+    $user = User::factory()->create();
+    Expense::factory()->for($user)->create(['spent_on' => now()->toDateString()]);
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs($user)
         ->get(route('expenses.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -94,9 +114,10 @@ it('rejects an invalid month', function (string $month): void {
 
 it('labels usd expenses and exposes their category and method label', function (): void {
     Http::fake();
-    $expense = Expense::factory()->usd()->create(['spent_on' => '2026-11-10']);
+    $user = User::factory()->create();
+    $expense = Expense::factory()->for($user)->usd()->create(['spent_on' => '2026-11-10']);
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs($user)
         ->get(route('expenses.index', ['month' => '2026-11']))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page

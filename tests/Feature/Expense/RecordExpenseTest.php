@@ -144,13 +144,14 @@ it('defers month totals and recent expenses on the first load', function (): voi
 it('provides month totals and recent expenses on partial reload', function (): void {
     Http::fake();
     $this->seed(CategorySeeder::class);
-    $expense = Expense::factory()->create([
+    $user = User::factory()->create();
+    $expense = Expense::factory()->for($user)->create([
         'spent_on' => now()->toDateString(),
         'amount_usd' => '6.73',
         'category_id' => Category::query()->where('slug', 'mercado')->first()->id,
     ]);
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs($user)
         ->withHeaders([
             'X-Inertia' => 'true',
             'X-Inertia-Version' => hash_file('xxh128', public_path('build/manifest.json')),
@@ -163,6 +164,38 @@ it('provides month totals and recent expenses on partial reload', function (): v
         ->assertJsonPath('props.monthTotals.data.0.total', '6.73')
         ->assertJsonPath('props.recentExpenses.data.0.id', $expense->id)
         ->assertJsonPath('props.recentExpenses.data.0.category.name', 'Mercado');
+});
+
+it('scopes record screen month totals and recent expenses to the authenticated user', function (): void {
+    Http::fake();
+    $this->seed(CategorySeeder::class);
+    $alice = User::factory()->create();
+    $bob = User::factory()->create();
+    $market = Category::query()->where('slug', 'mercado')->first();
+    $aliceExpense = Expense::factory()->for($alice)->create([
+        'spent_on' => now()->toDateString(),
+        'amount_usd' => '6.73',
+        'category_id' => $market->id,
+    ]);
+    Expense::factory()->for($bob)->create([
+        'spent_on' => now()->toDateString(),
+        'amount_usd' => '50.00',
+        'category_id' => $market->id,
+    ]);
+
+    $this->actingAs($alice)
+        ->withHeaders([
+            'X-Inertia' => 'true',
+            'X-Inertia-Version' => hash_file('xxh128', public_path('build/manifest.json')),
+            'X-Inertia-Partial-Component' => 'expenses/record',
+            'X-Inertia-Partial-Data' => 'monthTotals,recentExpenses',
+        ])
+        ->get(route('expenses.record'))
+        ->assertOk()
+        ->assertJsonCount(1, 'props.monthTotals.data')
+        ->assertJsonPath('props.monthTotals.data.0.total', '6.73')
+        ->assertJsonCount(1, 'props.recentExpenses.data')
+        ->assertJsonPath('props.recentExpenses.data.0.id', $aliceExpense->id);
 });
 
 it('shares today rate with the other screens of the layout', function (string $route): void {

@@ -17,13 +17,14 @@ it('redirects guests to login', function (): void {
 it('totals the month in usd with per category proportions', function (): void {
     Http::fake();
     $this->seed(CategorySeeder::class);
+    $user = User::factory()->create();
     $market = Category::query()->where('slug', 'mercado')->first();
     $health = Category::query()->where('slug', 'salud')->first();
-    Expense::factory()->create(['category_id' => $market->id, 'amount_usd' => '6.73', 'spent_on' => '2026-11-03']);
-    Expense::factory()->create(['category_id' => $health->id, 'amount_usd' => '10.00', 'spent_on' => '2026-11-10']);
-    Expense::factory()->create(['category_id' => $market->id, 'amount_usd' => '3.27', 'spent_on' => '2026-11-15']);
+    Expense::factory()->for($user)->create(['category_id' => $market->id, 'amount_usd' => '6.73', 'spent_on' => '2026-11-03']);
+    Expense::factory()->for($user)->create(['category_id' => $health->id, 'amount_usd' => '10.00', 'spent_on' => '2026-11-10']);
+    Expense::factory()->for($user)->create(['category_id' => $market->id, 'amount_usd' => '3.27', 'spent_on' => '2026-11-15']);
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs($user)
         ->get(route('expenses.month', ['month' => '2026-11']))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -41,10 +42,32 @@ it('totals the month in usd with per category proportions', function (): void {
             ->where('categories.data.1.percentage', 50));
 });
 
+it('totals only the authenticated user expenses in the monthly summary', function (): void {
+    Http::fake();
+    $this->seed(CategorySeeder::class);
+    $alice = User::factory()->create();
+    $bob = User::factory()->create();
+    $market = Category::query()->where('slug', 'mercado')->first();
+    $health = Category::query()->where('slug', 'salud')->first();
+    Expense::factory()->for($alice)->create(['category_id' => $market->id, 'amount_usd' => '12.50', 'spent_on' => '2026-11-03']);
+    Expense::factory()->for($bob)->create(['category_id' => $market->id, 'amount_usd' => '99.00', 'spent_on' => '2026-11-04']);
+    Expense::factory()->for($bob)->create(['category_id' => $health->id, 'amount_usd' => '40.00', 'spent_on' => '2026-11-05']);
+
+    $this->actingAs($alice)
+        ->get(route('expenses.month', ['month' => '2026-11']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('total', '12.50')
+            ->has('categories.data', 1)
+            ->where('categories.data.0.name', 'Mercado')
+            ->where('categories.data.0.total', '12.50')
+            ->where('categories.data.0.percentage', 100));
+});
+
 it('keeps a closed month total when a new rate is cached', function (): void {
     Http::fake();
-    $expense = Expense::factory()->create(['amount_usd' => '6.73', 'spent_on' => '2026-11-03']);
     $user = User::factory()->create();
+    Expense::factory()->for($user)->create(['amount_usd' => '6.73', 'spent_on' => '2026-11-03']);
 
     $this->actingAs($user)
         ->get(route('expenses.month', ['month' => '2026-11']))

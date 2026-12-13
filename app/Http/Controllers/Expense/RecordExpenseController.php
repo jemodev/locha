@@ -13,6 +13,7 @@ use App\Http\Resources\Expense\ExpenseResource;
 use App\Http\Resources\Rates\RateQuoteResource;
 use App\Models\ExchangeRate;
 use App\Models\Expense;
+use App\Models\User;
 use App\Services\Expense\CategoryTotalsService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -25,6 +26,9 @@ final class RecordExpenseController extends Controller
 
     public function __invoke(Request $request, ResolveTodayExchangeRateAction $resolveTodayRate, CategoryTotalsService $categoryTotals): Response
     {
+        /** @var User $user */
+        $user = $request->user();
+
         return Inertia::render('expenses/record', [
             'categories' => $this->categories(...),
             'paymentMethods' => $this->paymentMethods(...),
@@ -41,10 +45,15 @@ final class RecordExpenseController extends Controller
             },
             'proposedRate' => Inertia::optional(fn (): ?RateQuoteResource => $this->proposedRate($request, $resolveTodayRate)),
             'monthTotals' => Inertia::defer(fn (): AnonymousResourceCollection => CategoryTotalResource::collection(
-                $categoryTotals->forMonth(now()->startOfMonth()->toImmutable())['categories'],
+                $categoryTotals->forMonth($user, now()->startOfMonth()->toImmutable())['categories'],
             )),
             'recentExpenses' => Inertia::defer(fn (): AnonymousResourceCollection => ExpenseResource::collection(
-                Expense::query()->inMonth(now()->startOfMonth()->toImmutable())->with('category')->recentFirst()->get(),
+                Expense::query()
+                    ->forUser($user)
+                    ->inMonth(now()->startOfMonth()->toImmutable())
+                    ->with('category')
+                    ->recentFirst()
+                    ->get(),
             )),
         ]);
     }
