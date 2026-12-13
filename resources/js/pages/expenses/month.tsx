@@ -1,16 +1,11 @@
-import { Head, Link } from "@inertiajs/react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Head } from '@inertiajs/react';
+import { Info } from 'lucide-react';
 import CategoryTotals, {
     ProportionBar,
-} from "@/components/expenses/category-totals";
-import ExportCsvButton from "@/components/expenses/export-csv-button";
-import { formatMonthYear, localToday } from "@/lib/dates";
-import { formatVeAmount } from "@/lib/money";
-import { month } from "@/routes/expenses";
-import type { MonthSummaryProps } from "@/types/expenses";
-
-const arrow =
-    "flex size-11 shrink-0 items-center justify-center rounded-[10px]";
+} from '@/components/expenses/category-totals';
+import MonthHeader from '@/components/expenses/month-header';
+import { month } from '@/routes/expenses';
+import type { MonthSummaryProps } from '@/types/expenses';
 
 export default function Month({
     month: currentMonth,
@@ -19,76 +14,58 @@ export default function Month({
     total,
     categories,
 }: MonthSummaryProps) {
-    const label = formatMonthYear(`${currentMonth}-01`);
-    // The year is only worth its width when it is not the current one.
-    const title = label.replace(` ${localToday().slice(0, 4)}`, "");
-
     return (
         <>
             <Head title="Mes" />
 
-            <div className="flex flex-1 flex-col gap-4 px-5 lg:mx-auto lg:w-full lg:max-w-2xl lg:pt-7">
-                <header className="flex flex-wrap items-center gap-1 pt-5 lg:pt-0">
-                    <Link
-                        href={month({ query: { month: prevMonth } })}
-                        data-test="prev-month"
-                        aria-label="Mes anterior"
-                        className={arrow}
-                    >
-                        <ChevronLeft className="size-5" />
-                    </Link>
-                    <h1
-                        data-test="month-label"
-                        className="font-display text-2xl font-semibold"
-                    >
-                        {title}
-                    </h1>
-                    <Link
-                        href={month({ query: { month: nextMonth } })}
-                        data-test="next-month"
-                        aria-label="Mes siguiente"
-                        className={arrow}
-                    >
-                        <ChevronRight className="size-5" />
-                    </Link>
-                    <div className="ml-auto">
-                        <ExportCsvButton month={currentMonth} />
-                    </div>
-                </header>
+            <div className="flex flex-1 flex-col lg:mx-auto lg:w-full lg:max-w-5xl lg:gap-8 lg:px-8 lg:py-8">
+                <MonthHeader
+                    title="Mes"
+                    month={currentMonth}
+                    total={Number(total)}
+                    previousHref={month({ query: { month: prevMonth } })}
+                    nextHref={month({ query: { month: nextMonth } })}
+                />
 
-                <section className="grid gap-3.5 rounded-[20px] bg-ink p-5 text-white">
-                    <span className="text-[13px] font-medium text-[#b9c4bf]">
-                        Gastado en el mes
-                    </span>
-                    <span
-                        data-test="month-total"
-                        className="font-display text-[44px] leading-none font-semibold"
-                    >
-                        $ {formatVeAmount(Number(total))}
-                    </span>
-                    <ProportionBar categories={categories.data} />
-                    <span className="text-[13px] text-[#b9c4bf]">
-                        Cada gasto a la tasa BCV de su día
-                    </span>
-                </section>
+                <div className="grid gap-7 px-5 py-6 sm:px-8 lg:px-4 lg:py-0">
+                    {categories.data.length === 0 && (
+                        <p
+                            data-test="empty-month"
+                            className="py-12 text-center text-sm text-muted-foreground"
+                        >
+                            Sin gastos en este mes.
+                        </p>
+                    )}
 
-                {categories.data.length === 0 && (
-                    <p
-                        data-test="empty-month"
-                        className="rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground"
-                    >
-                        Sin gastos en este mes.
+                    {categories.data.length > 0 && (
+                        <section
+                            className="grid gap-6"
+                            aria-labelledby="category-heading"
+                        >
+                            <h2
+                                id="category-heading"
+                                className="font-display text-[22px] font-bold sm:text-2xl"
+                            >
+                                Gastos por categoría
+                            </h2>
+                            <div className="[&>div]:h-7 [&>div]:rounded-lg sm:[&>div]:h-9">
+                                <ProportionBar categories={categories.data} />
+                            </div>
+                            <CategoryTotals categories={categories.data} />
+                        </section>
+                    )}
+
+                    <p className="flex items-start gap-3 text-sm leading-relaxed text-muted-foreground">
+                        <Info
+                            className="mt-0.5 size-5 shrink-0"
+                            aria-hidden="true"
+                        />
+                        <span>
+                            El total usa el valor en dólares guardado con cada
+                            gasto.
+                        </span>
                     </p>
-                )}
-
-                {categories.data.length > 0 && (
-                    <CategoryTotals categories={categories.data} />
-                )}
-
-                <p className="px-1 text-[13px] leading-normal text-muted-foreground">
-                    Los meses pasados no cambian aunque suba la tasa: el USD de
-                    cada gasto queda guardado al registrarlo.
-                </p>
+                </div>
             </div>
         </>
     );
@@ -97,7 +74,7 @@ export default function Month({
 Month.layout = {
     breadcrumbs: [
         {
-            title: "Mes",
+            title: 'Mes',
             href: month(),
         },
     ],

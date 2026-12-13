@@ -164,3 +164,13 @@ it('provides month totals and recent expenses on partial reload', function (): v
         ->assertJsonPath('props.recentExpenses.data.0.id', $expense->id)
         ->assertJsonPath('props.recentExpenses.data.0.category.name', 'Mercado');
 });
+
+it('shares today rate with the other screens of the layout', function (string $route): void {
+    ExchangeRate::factory()->bcv()->create(['date' => now()->toDateString(), 'rate' => '36.5000']);
+    Http::fake();
+
+    $this->actingAs(User::factory()->create())
+        ->get(route($route))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('todayRate.data.rate', '36.5000'));
+})->with(['expenses.index', 'expenses.month']);

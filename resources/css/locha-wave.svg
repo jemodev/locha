@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 250" fill="none" stroke="#e7c772" stroke-width=".55">
+    <defs>
+        <linearGradient id="fade">
+            <stop stop-color="white" stop-opacity="0"/>
+            <stop offset=".65" stop-color="white"/>
+        </linearGradient>
+        <mask id="edge"><rect width="200" height="250" fill="url(#fade)" stroke="none"/></mask>
+        <path id="strand" d="M-90 480 C180 70 274 209 165 123 S300 25 245 -170"/>
+        <g id="ribbon">
+            <use href="#strand"/>
+            <use href="#strand" transform="rotate(2 174 122)"/>
+            <use href="#strand" transform="rotate(4 174 122)"/>
+            <use href="#strand" transform="rotate(6 174 122)"/>
+            <use href="#strand" transform="rotate(8 174 122)"/>
+        </g>
+    </defs>
+    <g opacity=".42" mask="url(#edge)">
+        <use href="#ribbon" transform="rotate(-10 174 122)"/>
+        <use href="#ribbon"/>
+        <use href="#ribbon" transform="rotate(10 174 122)"/>
+        <use href="#ribbon" transform="rotate(20 174 122)"/>
+        <use href="#ribbon" transform="rotate(30 174 122)"/>
+    </g>
+</svg>

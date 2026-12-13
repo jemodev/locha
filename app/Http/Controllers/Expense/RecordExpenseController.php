@@ -28,11 +28,6 @@ final class RecordExpenseController extends Controller
         return Inertia::render('expenses/record', [
             'categories' => $this->categories(...),
             'paymentMethods' => $this->paymentMethods(...),
-            'todayRate' => function () use ($resolveTodayRate): ?RateQuoteResource {
-                $quote = $resolveTodayRate();
-
-                return $quote instanceof RateQuoteData ? new RateQuoteResource($quote) : null;
-            },
             'lastKnownRate' => function (): ?RateQuoteResource {
                 $effective = ExchangeRate::query()->effectiveOn(now())->first();
 

@@ -22,3 +22,20 @@ it('downloads the month csv from a plain anchor without inertia errors', functio
         ->click('@export-csv')
         ->assertNoJavascriptErrors();
 });
+
+it('keeps the selected period when switching between expenses and the monthly summary', function (): void {
+    $this->seed(CategorySeeder::class);
+    ExchangeRate::factory()->bcv()->create(['date' => '2025-04-01', 'rate' => '36.5000']);
+    Expense::factory()->create(['spent_on' => '2025-04-03']);
+    Http::fake();
+    $this->actingAs(User::factory()->create());
+
+    $page = visit('/expenses?month=2025-04')->on()->mobile();
+
+    $page->click('nav:not(header nav) a[href^="/month"]')
+        ->assertSee('Gastos por categoría')
+        ->assertAttributeContains('[data-test="export-csv"]', 'href', 'month=2025-04')
+        ->click('nav:not(header nav) a[href^="/expenses"]')
+        ->assertAttributeContains('[data-test="export-csv"]', 'href', 'month=2025-04')
+        ->assertNoJavascriptErrors();
+});

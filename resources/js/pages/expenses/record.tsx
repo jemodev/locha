@@ -1,4 +1,5 @@
 import { Deferred, Head, router, useForm } from '@inertiajs/react';
+import { ChevronRightIcon } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import CategoryTotals from '@/components/expenses/category-totals';
@@ -11,7 +12,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useOfflineSync } from '@/hooks/use-offline-sync';
-import { formatLongDay, formatMonthYear, localToday } from '@/lib/dates';
+import { formatMonthYear, localToday } from '@/lib/dates';
 import {
     estimateUsd,
     formatVeAmount,
@@ -183,19 +184,21 @@ export default function Record({
         (sum, category) => sum + Number(category.total),
         0,
     );
-    const pillLabel = manualMode
-        ? `Manual ${data.exchange_rate !== '' ? data.exchange_rate : '?'}`
-        : quote !== null
-          ? `${quote.source === 'bcv' ? 'BCV' : 'Tasa'} ${formatVeRate(Number(quote.rate))}`
-          : 'Sin tasa';
+    const rateLabel = manualMode
+        ? data.exchange_rate
+            ? `Tasa manual: ${data.exchange_rate} Bs/$`
+            : 'Tasa manual: sin escribir'
+        : quote
+          ? `${quote.date === localToday() ? 'Tasa' : 'Tasa del ' + quote.date + ' ·'} ${rateSourceLabels[quote.source] ?? quote.source} ${formatVeRate(Number(quote.rate))} Bs/$`
+          : 'Sin tasa disponible';
 
     return (
         <>
-            <Head title="Anotar" />
+            <Head title="Anotar gasto" />
 
             <div
                 data-test="record-layout"
-                className="grid flex-1 grid-cols-1 gap-5 lg:grid-cols-[minmax(320px,400px)_minmax(0,1fr)] lg:items-start lg:gap-6 lg:px-4 lg:pt-7"
+                className="grid flex-1 grid-cols-1 gap-5 lg:grid-cols-[minmax(360px,440px)_minmax(0,1fr)] lg:items-start lg:gap-6 lg:px-4 lg:pt-7"
             >
                 <div className="flex flex-col gap-5 px-5 lg:gap-4 lg:px-0">
                     <OfflineBanner
@@ -206,56 +209,6 @@ export default function Record({
                         onDismiss={(clientUuid) => void dismissItem(clientUuid)}
                         onRetrySync={() => void syncNow()}
                     />
-
-                    <header
-                        data-test="rate-header"
-                        className="grid gap-2 pt-5 lg:hidden"
-                    >
-                        <div className="flex items-center justify-between gap-3">
-                            <div className="grid gap-0.5">
-                                <span className="text-[13px] font-medium text-muted-foreground">
-                                    {formatLongDay(data.spent_on)}
-                                </span>
-                                <h1 className="font-display text-2xl font-semibold">
-                                    Anotar gasto
-                                </h1>
-                            </div>
-                            <div className="flex items-center gap-2 rounded-full border border-border bg-card px-3 py-2">
-                                <span
-                                    className={`size-2 rounded-full ${quote !== null || manualMode ? 'bg-primary' : 'bg-warn'}`}
-                                />
-                                <span className="text-[13px] font-semibold">
-                                    {pillLabel}
-                                </span>
-                                {(quote !== null || manualMode) && (
-                                    <span className="text-xs text-muted-foreground">
-                                        Bs/$
-                                    </span>
-                                )}
-                            </div>
-                        </div>
-                        {quote !== null && (
-                            <p className="text-xs text-muted-foreground">
-                                {quote.date === localToday()
-                                    ? 'Tasa de hoy'
-                                    : `Tasa del ${quote.date}`}{' '}
-                                ·{' '}
-                                {rateSourceLabels[quote.source] ?? quote.source}
-                            </p>
-                        )}
-                        {manualMode && (
-                            <p className="text-xs text-muted-foreground">
-                                Tasa manual:{' '}
-                                <span className="font-semibold text-foreground">
-                                    {data.exchange_rate !== ''
-                                        ? data.exchange_rate
-                                        : 'sin escribir'}
-                                </span>
-                            </p>
-                        )}
-                        <InputError message={errors.exchange_rate} />
-                        <InputError message={errors.spent_on} />
-                    </header>
 
                     {missingRate && (
                         <NoRateNotice
@@ -274,12 +227,65 @@ export default function Record({
 
                     <form
                         onSubmit={submit}
-                        className="flex flex-1 flex-col gap-5 lg:gap-4 lg:rounded-[20px] lg:bg-card lg:p-[22px] lg:leading-tight"
+                        className="-mx-5 flex flex-1 flex-col gap-3 bg-card pb-2 lg:mx-0 lg:gap-4 lg:overflow-hidden lg:rounded-2xl lg:pb-5 lg:leading-tight"
                     >
-                        <h1 className="hidden font-display text-xl font-semibold lg:block">
-                            Nuevo gasto
-                        </h1>
                         <ExpenseFields
+                            recordAppearance
+                            amountFooter={
+                                <div
+                                    data-test="rate-header"
+                                    className="grid gap-1"
+                                >
+                                    <div className="flex items-center gap-2 rounded-xl border border-background/70 px-2 py-1">
+                                        <DateRateSheet
+                                            triggerClassName="size-9 rounded-lg border-0 bg-transparent text-background hover:bg-background/10 hover:text-background"
+                                            open={sheetOpen}
+                                            onOpenChange={setSheetOpen}
+                                            spentOn={data.spent_on}
+                                            maxDate={localToday()}
+                                            quote={quote}
+                                            manualMode={manualMode}
+                                            manualRate={data.exchange_rate}
+                                            onDateChange={onDateChange}
+                                            onToggleManual={() =>
+                                                setData(
+                                                    'rate_mode',
+                                                    manualMode
+                                                        ? 'auto'
+                                                        : 'manual',
+                                                )
+                                            }
+                                            onManualRateChange={(value) =>
+                                                setData('exchange_rate', value)
+                                            }
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setSheetOpen(true)}
+                                            className="flex min-h-9 min-w-0 flex-1 items-center justify-between gap-2 text-left text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-background"
+                                        >
+                                            <span>
+                                                {isToday
+                                                    ? 'Hoy'
+                                                    : data.spent_on}{' '}
+                                                · {rateLabel}
+                                            </span>
+                                            <ChevronRightIcon
+                                                className="size-5 shrink-0"
+                                                aria-hidden="true"
+                                            />
+                                        </button>
+                                    </div>
+                                    <InputError
+                                        className="text-red-200"
+                                        message={errors.exchange_rate}
+                                    />
+                                    <InputError
+                                        className="text-red-200"
+                                        message={errors.spent_on}
+                                    />
+                                </div>
+                            }
                             desktopDate={
                                 <div className="grid min-w-0 gap-1.5">
                                     <span className="text-[13px] font-semibold text-muted-foreground">
@@ -317,48 +323,13 @@ export default function Record({
                             onNotesChange={(value) => setData('notes', value)}
                         />
 
-                        <div className="hidden text-sm lg:block lg:empty:hidden">
-                            {(!isToday ||
-                                manualMode ||
-                                data.rate_mode === 'last_known') && (
-                                <button
-                                    type="button"
-                                    className="text-primary underline"
-                                    onClick={() => setSheetOpen(true)}
-                                >
-                                    {pillLabel}
-                                </button>
-                            )}
-                            <InputError message={errors.exchange_rate} />
-                            <InputError message={errors.spent_on} />
-                        </div>
                         {(missingRate || missingManualRate) && (
-                            <p className="text-sm text-muted-foreground">
+                            <p className="px-5 text-sm text-muted-foreground">
                                 Elige una tasa para continuar.
                             </p>
                         )}
 
-                        <div className="mt-auto flex gap-2.5 max-lg:sticky max-lg:bottom-[calc(4rem+max(env(safe-area-inset-bottom),0.75rem))] max-lg:z-10 max-lg:-mx-5 max-lg:bg-background max-lg:px-5 max-lg:py-2">
-                            <DateRateSheet
-                                triggerClassName="lg:hidden"
-                                open={sheetOpen}
-                                onOpenChange={setSheetOpen}
-                                spentOn={data.spent_on}
-                                maxDate={localToday()}
-                                quote={quote}
-                                manualMode={manualMode}
-                                manualRate={data.exchange_rate}
-                                onDateChange={onDateChange}
-                                onToggleManual={() =>
-                                    setData(
-                                        'rate_mode',
-                                        manualMode ? 'auto' : 'manual',
-                                    )
-                                }
-                                onManualRateChange={(value) =>
-                                    setData('exchange_rate', value)
-                                }
-                            />
+                        <div className="mt-auto flex gap-2.5 px-5 max-lg:sticky max-lg:bottom-[calc(4rem+max(env(safe-area-inset-bottom),0.75rem))] max-lg:z-10 max-lg:bg-background max-lg:py-1">
                             <Button
                                 type="submit"
                                 data-test="save-expense"
@@ -368,7 +339,7 @@ export default function Record({
                                     missingRate ||
                                     missingManualRate
                                 }
-                                className="h-14 min-w-0 flex-1 rounded-2xl text-[17px] leading-tight font-semibold whitespace-normal motion-safe:active:scale-[0.98] lg:h-12 lg:rounded-xl lg:text-[15px]"
+                                className="h-12 min-w-0 flex-1 rounded-xl bg-primary text-xl leading-tight font-bold whitespace-normal text-primary-foreground motion-safe:active:scale-[0.98] lg:h-12 lg:text-base"
                             >
                                 {processing ? (
                                     'Guardando…'
@@ -376,7 +347,7 @@ export default function Record({
                                     'Consultando tasa…'
                                 ) : online ? (
                                     <span className="lg:after:content-['_·_Enter']">
-                                        Guardar
+                                        Guardar gasto
                                     </span>
                                 ) : (
                                     'Guardar en el teléfono'
@@ -409,7 +380,7 @@ export default function Record({
                                     $ {formatVeAmount(monthTotal)}
                                 </span>
                             </div>
-                            <p className="text-[13px] font-semibold text-muted-foreground lg:sr-only">
+                            <p className="text-[13px] font-semibold text-muted-foreground">
                                 Totales del mes por renglón
                             </p>
                             <CategoryTotals

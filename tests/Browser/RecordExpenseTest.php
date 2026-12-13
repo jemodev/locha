@@ -22,7 +22,7 @@ it('records an expense with live equivalent and confirmation', function (): void
         ->assertSeeIn('[data-test="usd-equivalent"]', '6,73')
         ->click('Mercado')
         ->click('Efectivo')
-        ->click('Guardar')
+        ->click('Guardar gasto')
         ->assertSee('Gasto guardado.')
         ->assertNoJavascriptErrors();
 

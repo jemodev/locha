@@ -23,7 +23,7 @@ it('proposes the effective rate for a past date chosen in the sheet', function (
         ->fill('amount', '245,60')
         ->click('Mercado')
         ->click('Efectivo')
-        ->click('Guardar')
+        ->click('Guardar gasto')
         ->assertSee('Gasto guardado.')
         ->assertNoJavascriptErrors();
 
@@ -49,7 +49,7 @@ it('stores a manual rate entered in the sheet', function (): void {
         ->fill('amount', '245,60')
         ->click('Mercado')
         ->click('Efectivo')
-        ->click('Guardar')
+        ->click('Guardar gasto')
         ->assertSee('Gasto guardado.')
         ->assertNoJavascriptErrors();
 
@@ -74,17 +74,17 @@ it('requires a manual rate for a date before every stored rate', function (): vo
     $page->click('@date-rate-trigger')
         ->fill('sheet_spent_on', '2026-11-01')
         ->click('@sheet-close')
-        ->assertButtonDisabled('Guardar')
+        ->assertButtonDisabled('Guardar gasto')
         ->assertNotPresent('[data-test="use-last-known"]')
         ->assertMissing('[data-test="sheet-close"]')
         ->click('@use-manual-rate')
         ->fill('sheet_exchange_rate', '38,0000')
         ->click('@sheet-close')
-        ->assertButtonEnabled('Guardar')
+        ->assertButtonEnabled('Guardar gasto')
         ->fill('amount', '380,00')
         ->click('Mercado')
         ->click('Efectivo')
-        ->click('Guardar')
+        ->click('Guardar gasto')
         ->assertSee('Gasto guardado.')
         ->assertNoJavascriptErrors();
 
@@ -115,7 +115,7 @@ it('saves with the original source when using the last known rate', function ():
         ->assertSeeIn('[data-test="usd-equivalent"]', '10,00')
         ->click('Mercado')
         ->click('Efectivo')
-        ->click('Guardar')
+        ->click('Guardar gasto')
         ->assertSee('Gasto guardado.')
         ->assertNoJavascriptErrors();
 

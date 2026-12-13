@@ -1,57 +1,107 @@
-import { Link, usePage } from "@inertiajs/react";
-import { BarChart3, List, Plus, Download, type LucideIcon } from "lucide-react";
+import { Link, usePage } from '@inertiajs/react';
+import { BarChart3, List, Plus, Download, Settings } from 'lucide-react';
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { UserInfo } from "@/components/user-info";
-import { UserMenuContent } from "@/components/user-menu-content";
-import { useCurrentUrl } from "@/hooks/use-current-url";
-import { useOnlineStatus } from "@/hooks/use-online-status";
-import { localToday } from "@/lib/dates";
-import { formatVeRate, rateSourceLabels } from "@/lib/money";
-import type { RecordExpenseProps } from "@/types/expenses";
-import { cn } from "@/lib/utils";
-import { index, month, record, exportMethod } from "@/routes/expenses";
-import type { AppLayoutProps, NavItem } from "@/types";
+} from '@/components/ui/dropdown-menu';
+import { UserMenuContent } from '@/components/user-menu-content';
+import { useCurrentUrl } from '@/hooks/use-current-url';
+import { useOnlineStatus } from '@/hooks/use-online-status';
+import { localToday } from '@/lib/dates';
+import { formatVeRate, rateSourceLabels } from '@/lib/money';
+import type { RecordExpenseProps } from '@/types/expenses';
+import { cn } from '@/lib/utils';
+import { index, month, record, exportMethod } from '@/routes/expenses';
+import type { AppLayoutProps } from '@/types';
 
-const navItems: (NavItem & { icon: LucideIcon })[] = [
-    { title: "Anotar", href: record(), icon: Plus },
-    { title: "Gastos", href: index(), icon: List },
-    { title: "Mes", href: month(), icon: BarChart3, requiresOnline: true },
-];
-
-function useNavState() {
+function useNavItems() {
     const { isCurrentUrl } = useCurrentUrl();
     const online = useOnlineStatus();
+    const viewedMonth = usePage<{ month?: string }>().props.month;
+    const options = viewedMonth ? { query: { month: viewedMonth } } : undefined;
 
-    return (item: NavItem) => ({
-        active: isCurrentUrl(item.href),
-        disabled: !online && item.requiresOnline === true,
-    });
+    return [
+        {
+            title: 'Anotar',
+            href: record(),
+            icon: Plus,
+            active: isCurrentUrl(record()),
+        },
+        {
+            title: 'Gastos',
+            href: index(options),
+            icon: List,
+            active: isCurrentUrl(index()),
+        },
+        {
+            title: 'Mes',
+            href: month(options),
+            icon: BarChart3,
+            active: isCurrentUrl(month()),
+            disabled: !online,
+        },
+    ];
 }
 
-function DesktopHeader() {
-    const { auth, todayRate } = usePage<Partial<RecordExpenseProps>>().props;
-    const onRecord = todayRate !== undefined;
-    const rate = todayRate?.data;
-    const online = useOnlineStatus();
-    const stateOf = useNavState();
+function RatePill({ className }: { className: string }) {
+    const rate = usePage<Partial<RecordExpenseProps>>().props.todayRate?.data;
 
     return (
-        <header className="hidden bg-ink text-white lg:block">
-            <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-8 py-3.5">
+        <span
+            data-test="active-rate"
+            className={cn(
+                'flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm',
+                className,
+            )}
+        >
+            <span
+                className={cn(
+                    'size-2 rounded-full',
+                    rate ? 'bg-[#2fa37f]' : 'bg-amber-400',
+                )}
+            />
+            {rate ? (
+                <>
+                    {rateSourceLabels[rate.source] ?? rate.source} hoy{' '}
+                    <strong>{formatVeRate(Number(rate.rate))}</strong> Bs/$
+                </>
+            ) : (
+                'Sin tasa de hoy'
+            )}
+        </span>
+    );
+}
+
+function ExpensesHeader() {
+    const { component } = usePage();
+    const showMobileRate = ['expenses/index', 'expenses/month'].includes(
+        component,
+    );
+    const {
+        auth,
+        month: viewedMonth,
+        todayRate,
+    } = usePage<Partial<RecordExpenseProps> & { month?: string }>().props;
+    const online = useOnlineStatus();
+    const navItems = useNavItems();
+
+    return (
+        <header className="bg-ink text-[#fff8ee]">
+            <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-1 lg:gap-5 lg:px-8 lg:py-3">
                 <Link
                     href={record()}
-                    className="flex items-center gap-2.5 font-display text-xl font-semibold"
+                    className="font-serif text-3xl font-semibold italic"
                 >
-                    Mis gastos
+                    Locha
                 </Link>
 
-                <nav aria-label="Principal" className="flex items-center gap-1">
+                <nav
+                    aria-label="Principal"
+                    className="hidden items-center gap-1 lg:flex"
+                >
                     {navItems.map((item) => {
-                        const { active, disabled } = stateOf(item);
+                        const { active, disabled } = item;
 
                         return disabled ? (
                             <span
@@ -67,10 +117,10 @@ function DesktopHeader() {
                                 key={item.title}
                                 href={item.href}
                                 prefetch
-                                aria-current={active ? "page" : undefined}
+                                aria-current={active ? 'page' : undefined}
                                 className={cn(
-                                    "rounded-lg px-3 py-2 text-sm font-medium text-white/70 hover:text-white",
-                                    active && "bg-white/10 text-white",
+                                    'rounded-lg px-3 py-2 text-sm font-medium text-white/70 hover:text-white',
+                                    active && 'bg-white/10 text-white',
                                 )}
                             >
                                 {item.title}
@@ -80,56 +130,47 @@ function DesktopHeader() {
                 </nav>
 
                 <div className="flex items-center gap-2.5">
-                    {onRecord && (
-                        <>
-                            <span className="flex items-center gap-2 rounded-full border border-[#3a4a44] px-3.5 py-2 text-sm">
-                                <span
-                                    className={cn(
-                                        "size-2 rounded-full",
-                                        rate ? "bg-[#2fa37f]" : "bg-amber-400",
-                                    )}
-                                />
-                                {rate ? (
-                                    <>
-                                        {rateSourceLabels[rate.source] ??
-                                            rate.source}{" "}
-                                        hoy{" "}
-                                        <strong>
-                                            {formatVeRate(Number(rate.rate))}
-                                        </strong>{" "}
-                                        Bs/$
-                                    </>
-                                ) : (
-                                    "Sin tasa de hoy"
-                                )}
-                            </span>
-                            {online ? (
-                                <a
-                                    href={exportMethod.url({
-                                        query: {
-                                            month: localToday().slice(0, 7),
-                                        },
-                                    })}
-                                    download
-                                    className="flex h-10 items-center gap-1.5 rounded-[10px] border border-[#3a4a44] px-3.5 text-sm font-semibold hover:bg-white/10"
-                                >
-                                    <Download className="size-4" /> Exportar CSV
-                                </a>
-                            ) : (
-                                <span className="text-xs text-white/70">
-                                    CSV · Requiere conexión
-                                </span>
+                    {todayRate !== undefined && (
+                        <RatePill
+                            className={cn(
+                                'flex-wrap justify-end gap-1 border-transparent px-0 py-0 text-xs lg:gap-2 lg:border-white/30 lg:px-3 lg:py-2 lg:text-sm',
+                                !showMobileRate && 'hidden lg:flex',
                             )}
-                        </>
+                        />
+                    )}
+                    {online ? (
+                        <a
+                            href={exportMethod.url({
+                                query: {
+                                    month:
+                                        viewedMonth ?? localToday().slice(0, 7),
+                                },
+                            })}
+                            download
+                            data-test="header-export-csv"
+                            className="hidden h-10 items-center gap-1.5 rounded-[10px] border border-white/30 px-3.5 text-sm font-semibold hover:bg-white/10 lg:flex"
+                        >
+                            <Download className="size-4" /> Exportar CSV
+                        </a>
+                    ) : (
+                        <span
+                            data-test="header-export-csv"
+                            className="hidden text-xs text-white/70 lg:inline"
+                        >
+                            CSV · Requiere conexión
+                        </span>
                     )}
                     {auth.user && (
                         <DropdownMenu>
                             <DropdownMenuTrigger
                                 data-test="sidebar-menu-button"
                                 aria-label="Menú de usuario"
-                                className="flex size-10 items-center justify-center rounded-lg border border-[#3a4a44] text-white hover:bg-white/10 [&>div]:hidden"
+                                className="flex size-11 items-center justify-center rounded-lg hover:bg-white/10"
                             >
-                                <UserInfo user={auth.user} />
+                                <Settings
+                                    className="size-6"
+                                    aria-hidden="true"
+                                />
                             </DropdownMenuTrigger>
                             <DropdownMenuContent
                                 align="end"
@@ -146,7 +187,7 @@ function DesktopHeader() {
 }
 
 function BottomNav() {
-    const stateOf = useNavState();
+    const navItems = useNavItems();
 
     return (
         <nav
@@ -154,7 +195,7 @@ function BottomNav() {
             className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-hairline bg-card px-2 pt-1.5 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:hidden"
         >
             {navItems.map((item) => {
-                const { active, disabled } = stateOf(item);
+                const { active, disabled } = item;
                 const content = (
                     <>
                         <item.icon
@@ -165,14 +206,14 @@ function BottomNav() {
                     </>
                 );
                 const base =
-                    "flex min-h-11 flex-col items-center gap-1 py-2 text-xs";
+                    'relative flex min-h-12 flex-col items-center gap-0.5 py-1 text-sm';
 
                 return disabled ? (
                     <span
                         key={item.title}
                         aria-disabled="true"
                         data-test="nav-requires-online"
-                        className={cn(base, "text-muted-foreground/60")}
+                        className={cn(base, 'text-muted-foreground/60')}
                     >
                         {content}
                         <span className="sr-only">· Requiere conexión</span>
@@ -182,12 +223,12 @@ function BottomNav() {
                         key={item.title}
                         href={item.href}
                         prefetch
-                        aria-current={active ? "page" : undefined}
+                        aria-current={active ? 'page' : undefined}
                         className={cn(
                             base,
                             active
-                                ? "font-semibold text-primary"
-                                : "font-medium text-muted-foreground",
+                                ? 'font-bold text-primary after:absolute after:-bottom-1 after:h-0.5 after:w-12 after:rounded-full after:bg-current'
+                                : 'font-medium text-foreground',
                         )}
                     >
                         {content}
@@ -200,9 +241,9 @@ function BottomNav() {
 
 export default function AppExpensesLayout({ children }: AppLayoutProps) {
     return (
-        <div className="flex min-h-svh flex-col bg-background">
-            <DesktopHeader />
-            <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col pb-24 lg:px-4 lg:pb-8">
+        <div className="expense-shell flex min-h-svh flex-col bg-background text-foreground">
+            <ExpensesHeader />
+            <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col pb-[calc(5rem+env(safe-area-inset-bottom))] lg:px-4 lg:pb-8">
                 {children}
             </main>
             <BottomNav />

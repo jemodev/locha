@@ -1,3 +1,4 @@
+import { CheckIcon, PencilIcon } from 'lucide-react';
 import InputError from '@/components/input-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,6 +23,8 @@ type Props = {
         notes?: string;
     };
     desktopDate?: React.ReactNode;
+    amountFooter?: React.ReactNode;
+    recordAppearance?: boolean;
     compact?: boolean;
     onAmountChange: (value: string) => void;
     onCurrencyChange: (value: 'VES' | 'USD') => void;
@@ -38,13 +41,22 @@ const currencies = [
 const chipBase =
     'inline-flex items-center gap-2 rounded-full border px-4 text-[15px] transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
-function chipClass(selected: boolean, compact: boolean): string {
+function chipClass(
+    selected: boolean,
+    compact: boolean,
+    recordAppearance = false,
+): string {
     return cn(
         chipBase,
         compact ? 'h-10 px-3.5 text-sm' : 'h-11',
         selected
             ? 'border-ink bg-ink font-semibold text-white'
             : 'border-border bg-card font-medium text-foreground',
+        recordAppearance &&
+            'h-auto min-h-11 justify-center rounded-lg px-2 py-2.5 text-[13px] leading-tight [overflow-wrap:anywhere] lg:min-h-9 lg:py-2 lg:text-xs',
+        recordAppearance &&
+            selected &&
+            'border-primary bg-brand-soft text-primary',
     );
 }
 
@@ -59,6 +71,8 @@ export default function ExpenseFields({
     paymentMethods,
     errors,
     desktopDate,
+    amountFooter,
+    recordAppearance = false,
     compact = false,
     onAmountChange,
     onCurrencyChange,
@@ -75,12 +89,23 @@ export default function ExpenseFields({
                     'grid gap-3 rounded-[20px] bg-card p-4 shadow-[0_1px_2px_rgba(20,32,28,0.06)]',
                     desktopDate &&
                         'lg:gap-1.5 lg:p-0 lg:shadow-none lg:[&_[role=group]]:mb-2.5 lg:[&_button]:h-10 lg:[&_button]:text-sm',
+                    recordAppearance &&
+                        'expense-hero grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 rounded-none px-5 py-3 shadow-none lg:gap-y-0 lg:p-5',
                 )}
             >
+                {recordAppearance && (
+                    <h1 className="col-span-2 mb-1 text-[25px] font-bold tracking-tight lg:mb-3 lg:text-2xl">
+                        Anotar gasto
+                    </h1>
+                )}
                 <div
                     role="group"
                     aria-label="Moneda"
-                    className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1"
+                    className={cn(
+                        'grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1',
+                        recordAppearance &&
+                            'col-start-2 row-start-2 gap-0 self-center rounded-xl border border-background/80 bg-transparent p-0',
+                    )}
                 >
                     {currencies.map((item) => (
                         <button
@@ -94,16 +119,29 @@ export default function ExpenseFields({
                                 currency === item.value
                                     ? 'bg-card font-semibold text-foreground shadow-[0_1px_2px_rgba(20,32,28,0.12)]'
                                     : 'font-medium text-muted-foreground',
+                                recordAppearance &&
+                                    'h-9 rounded-[10px] px-3 font-display text-base lg:h-9 lg:px-3',
+                                recordAppearance &&
+                                    (currency === item.value
+                                        ? 'bg-brand-soft text-primary shadow-none'
+                                        : 'text-background'),
                             )}
                         >
-                            {item.label}
+                            {recordAppearance
+                                ? item.symbol === '$'
+                                    ? 'USD'
+                                    : item.symbol
+                                : item.label}
                         </button>
                     ))}
                 </div>
 
                 <Label
                     htmlFor="amount"
-                    className="text-[13px] font-medium text-muted-foreground"
+                    className={cn(
+                        'text-[13px] font-medium text-muted-foreground',
+                        recordAppearance && 'sr-only',
+                    )}
                 >
                     Monto
                 </Label>
@@ -112,12 +150,16 @@ export default function ExpenseFields({
                         'flex items-baseline gap-2.5 border-b-2 border-primary pb-1.5',
                         desktopDate &&
                             'lg:h-14 lg:items-center lg:rounded-xl lg:border-2 lg:px-3.5 lg:pb-0 lg:focus-within:ring-2 lg:focus-within:ring-ring/30 lg:[&>input]:text-[26px] lg:[&>span]:text-[26px]',
+                        recordAppearance &&
+                            'col-start-1 row-start-2 min-w-0 gap-1.5 border-0 pb-0 lg:h-12 lg:rounded-none lg:border-0 lg:px-0 lg:[&>input]:text-[38px] lg:[&>span]:text-[30px]',
                     )}
                 >
                     <span
                         className={cn(
                             'font-display font-semibold text-muted-foreground',
                             compact ? 'text-[22px]' : 'text-[28px]',
+                            recordAppearance &&
+                                'text-[clamp(1.6rem,8vw,2.5rem)] text-background',
                         )}
                     >
                         {symbol}
@@ -133,34 +175,56 @@ export default function ExpenseFields({
                             compact
                                 ? 'text-4xl md:text-4xl'
                                 : 'text-[52px] md:text-[52px]',
+                            recordAppearance &&
+                                'text-[clamp(1.6rem,8vw,2.5rem)] text-background placeholder:text-background/70 md:text-[40px]',
                         )}
                         value={amount}
                         onChange={(event) => onAmountChange(event.target.value)}
                     />
                 </div>
-                <InputError message={errors.amount} />
+                <InputError
+                    className={
+                        recordAppearance ? 'col-span-2 text-red-200' : undefined
+                    }
+                    message={errors.amount}
+                />
                 <p
                     data-test="usd-equivalent"
                     className={cn(
                         'text-lg font-semibold text-primary',
                         desktopDate && 'lg:text-sm',
+                        recordAppearance &&
+                            'col-start-1 row-start-3 text-xl text-brand-soft lg:text-lg',
                     )}
                 >
                     {estimated !== null
                         ? `≈ $ ${formatVeAmount(estimated)}`
                         : '≈ $ —'}
                 </p>
+                {amountFooter && (
+                    <div className="col-span-2 mt-2 lg:mt-3">
+                        {amountFooter}
+                    </div>
+                )}
             </section>
 
-            <section className="grid gap-2.5">
-                <h2 className="text-[13px] font-semibold text-muted-foreground">
-                    Renglón
+            <section className={cn('grid gap-2.5', recordAppearance && 'px-5')}>
+                <h2
+                    className={cn(
+                        'text-[13px] font-semibold text-muted-foreground',
+                        recordAppearance &&
+                            'text-lg font-bold text-foreground lg:text-base',
+                    )}
+                >
+                    {recordAppearance ? 'Categoría' : 'Renglón'}
                 </h2>
                 <div
                     className={cn(
                         'flex flex-wrap gap-2',
                         desktopDate &&
                             'lg:gap-1.5 lg:[&_button]:h-9 lg:[&_button]:px-3 lg:[&_button]:text-[13px] lg:[&_button>span]:hidden',
+                        recordAppearance &&
+                            'grid grid-cols-3 gap-2 lg:[&_button]:px-2 lg:[&_button]:text-xs',
                     )}
                 >
                     {categories.map((category) => {
@@ -173,17 +237,30 @@ export default function ExpenseFields({
                                 data-test="category-button"
                                 aria-pressed={selected}
                                 onClick={() => onCategoryChange(category.id)}
-                                className={chipClass(selected, compact)}
+                                className={chipClass(
+                                    selected,
+                                    compact,
+                                    recordAppearance,
+                                )}
                             >
-                                <span
-                                    className="size-2 rounded-full"
-                                    style={{
-                                        background: selected
-                                            ? '#FFFFFF'
-                                            : categoryColor(category.name).dot,
-                                    }}
-                                />
+                                {!recordAppearance && (
+                                    <span
+                                        className="size-2 rounded-full"
+                                        style={{
+                                            background: selected
+                                                ? '#FFFFFF'
+                                                : categoryColor(category.name)
+                                                      .dot,
+                                        }}
+                                    />
+                                )}
                                 {category.name}
+                                {recordAppearance && selected && (
+                                    <CheckIcon
+                                        className="size-4 shrink-0"
+                                        aria-hidden="true"
+                                    />
+                                )}
                             </button>
                         );
                     })}
@@ -191,11 +268,28 @@ export default function ExpenseFields({
                 <InputError message={errors.category_id} />
             </section>
 
-            <section className={cn('grid gap-2.5', desktopDate && 'lg:hidden')}>
-                <h2 className="text-[13px] font-semibold text-muted-foreground">
+            <section
+                className={cn(
+                    'grid gap-2.5',
+                    desktopDate && 'lg:hidden',
+                    recordAppearance && 'px-5',
+                )}
+            >
+                <h2
+                    className={cn(
+                        'text-[13px] font-semibold text-muted-foreground',
+                        recordAppearance && 'text-lg font-bold text-foreground',
+                    )}
+                >
                     Método de pago
                 </h2>
-                <div className="flex flex-wrap gap-2">
+                <div
+                    className={
+                        recordAppearance
+                            ? 'grid grid-cols-6 gap-2'
+                            : 'flex flex-wrap gap-2'
+                    }
+                >
                     {paymentMethods.map((method) => (
                         <button
                             key={method.value}
@@ -203,19 +297,36 @@ export default function ExpenseFields({
                             data-test="payment-method-button"
                             aria-pressed={paymentMethod === method.value}
                             onClick={() => onMethodChange(method.value)}
-                            className={chipClass(
-                                paymentMethod === method.value,
-                                compact,
+                            className={cn(
+                                chipClass(
+                                    paymentMethod === method.value,
+                                    compact,
+                                    recordAppearance,
+                                ),
+                                recordAppearance &&
+                                    'col-span-2 [&:nth-child(n+4)]:col-span-3',
                             )}
                         >
                             {method.label}
+                            {recordAppearance &&
+                                paymentMethod === method.value && (
+                                    <CheckIcon
+                                        className="size-4 shrink-0"
+                                        aria-hidden="true"
+                                    />
+                                )}
                         </button>
                     ))}
                 </div>
                 <InputError message={errors.payment_method} />
             </section>
             {desktopDate && (
-                <div className="hidden grid-cols-2 gap-2.5 lg:grid">
+                <div
+                    className={cn(
+                        'hidden grid-cols-2 gap-2.5 lg:grid',
+                        recordAppearance && 'px-5',
+                    )}
+                >
                     <div className="grid min-w-0 gap-1.5">
                         <Label
                             htmlFor="desktop-method"
@@ -246,10 +357,18 @@ export default function ExpenseFields({
                 </div>
             )}
 
-            <div className="grid gap-1.5">
+            <div
+                className={cn(
+                    'grid gap-1.5',
+                    recordAppearance && 'relative px-5',
+                )}
+            >
                 <Label
                     htmlFor="notes"
-                    className="text-[13px] font-semibold text-muted-foreground"
+                    className={cn(
+                        'text-[13px] font-semibold text-muted-foreground',
+                        recordAppearance && 'sr-only',
+                    )}
                 >
                     {desktopDate && (
                         <span className="hidden lg:inline">Descripción</span>
@@ -258,15 +377,26 @@ export default function ExpenseFields({
                         Nota <span className="font-normal">(opcional)</span>
                     </span>
                 </Label>
+                {recordAppearance && (
+                    <PencilIcon
+                        className="pointer-events-none absolute top-3.5 left-9 size-5 text-primary lg:top-3"
+                        aria-hidden="true"
+                    />
+                )}
                 <Input
                     id="notes"
                     name="notes"
                     maxLength={500}
-                    placeholder="Ej. mercado, gasolina…"
+                    placeholder={
+                        recordAppearance
+                            ? 'Nota opcional'
+                            : 'Ej. mercado, gasolina…'
+                    }
                     className={cn(
                         'h-12 rounded-xl bg-card px-3.5 text-base shadow-none',
                         desktopDate &&
                             'lg:h-11 lg:rounded-[10px] lg:px-3 lg:text-sm',
+                        recordAppearance && 'rounded-lg pl-11 lg:pl-11',
                     )}
                     value={notes}
                     onChange={(event) => onNotesChange(event.target.value)}

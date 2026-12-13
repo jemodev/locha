@@ -1,9 +1,8 @@
 import { Head, Link } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import ExportCsvButton from '@/components/expenses/export-csv-button';
+import MonthHeader from '@/components/expenses/month-header';
 import { useOnlineStatus } from '@/hooks/use-online-status';
 import { categoryColor } from '@/lib/category-colors';
-import { asDate, formatMonthYear } from '@/lib/dates';
+import { asDate } from '@/lib/dates';
 import { formatVeAmount, formatVeRate } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { edit, index } from '@/routes/expenses';
@@ -41,19 +40,20 @@ function ExpenseRow({
     online: boolean;
 }) {
     const rowClass =
-        'flex min-h-11 items-center gap-3 border-b border-hairline px-3.5 py-3 last:border-b-0';
+        'flex min-h-20 items-center gap-3 border-b border-hairline py-4 transition-colors sm:gap-4 lg:px-4';
     const content = (
         <>
             <span
-                className="size-2.5 shrink-0 rounded-full"
+                className="size-3 shrink-0 rounded-full sm:size-3.5"
                 style={{ background: categoryColor(expense.category.name).dot }}
             />
             <span className="grid min-w-0 flex-1 gap-0.5">
-                <span className="truncate text-[15px] font-semibold">
-                    {expense.notes ?? expense.category.name}
+                <span className="truncate text-base font-semibold sm:text-lg">
+                    {expense.notes || expense.category.name}
                 </span>
                 <span className="text-[13px] text-muted-foreground">
-                    {expense.category.name} · {expense.payment_method_label}
+                    {expense.notes && `${expense.category.name} · `}
+                    {expense.payment_method_label}
                 </span>
                 {!online && (
                     <span className="text-xs text-muted-foreground">
@@ -61,14 +61,14 @@ function ExpenseRow({
                     </span>
                 )}
             </span>
-            <span className="grid justify-items-end gap-0.5">
-                <span className="font-display text-base font-semibold">
+            <span className="grid shrink-0 justify-items-end gap-0.5 tabular-nums">
+                <span className="font-display text-lg font-bold sm:text-xl">
                     $ {formatVeAmount(Number(expense.amount_usd))}
                 </span>
                 {expense.paid_in_usd ? (
                     <span
                         data-test="paid-in-usd"
-                        className="rounded-md bg-warn-soft px-1.5 py-0.5 text-[11px] font-bold text-warn-ink"
+                        className="text-[11px] font-bold text-warn-ink"
                     >
                         PAGADO EN $
                     </span>
@@ -87,7 +87,10 @@ function ExpenseRow({
                 <Link
                     href={edit(expense.id)}
                     data-test="edit-expense"
-                    className={cn(rowClass, 'hover:bg-secondary/50')}
+                    className={cn(
+                        rowClass,
+                        'hover:bg-secondary/50 focus-visible:outline-2 focus-visible:outline-primary',
+                    )}
                 >
                     {content}
                 </Link>
@@ -117,85 +120,55 @@ export default function Index({
         (sum, expense) => sum + Number(expense.amount_usd),
         0,
     );
-    const arrow =
-        'flex size-11 items-center justify-center rounded-[10px]';
 
     return (
         <>
             <Head title="Gastos" />
 
-            <div className="flex flex-1 flex-col gap-4 px-5 lg:mx-auto lg:w-full lg:max-w-2xl lg:pt-7">
-                <header className="grid gap-3.5 pt-5 lg:pt-0">
-                    <div className="flex items-center justify-between">
-                        <h1 className="font-display text-2xl font-semibold">
-                            Gastos
-                        </h1>
-                        <ExportCsvButton month={month} />
-                    </div>
-                    <div className="flex items-center justify-between rounded-2xl bg-card p-1.5">
-                        <Link
-                            href={index({ query: { month: prevMonth } })}
-                            data-test="prev-month"
-                            aria-label="Mes anterior"
-                            className={arrow}
+            <div className="flex flex-1 flex-col lg:mx-auto lg:w-full lg:max-w-5xl lg:gap-8 lg:px-8 lg:py-8">
+                <MonthHeader
+                    title="Gastos"
+                    month={month}
+                    total={total}
+                    previousHref={index({ query: { month: prevMonth } })}
+                    nextHref={index({ query: { month: nextMonth } })}
+                />
+
+                <div className="grid gap-7 px-5 py-6 sm:px-8 lg:px-0 lg:py-0">
+                    {groups.length === 0 && (
+                        <p
+                            data-test="empty-month"
+                            className="py-12 text-center text-sm text-muted-foreground"
                         >
-                            <ChevronLeft className="size-5" />
-                        </Link>
-                        <div className="grid justify-items-center">
-                            <span
-                                data-test="month-label"
-                                className="text-[13px] font-medium text-muted-foreground"
-                            >
-                                {formatMonthYear(`${month}-01`)}
-                            </span>
-                            <span className="font-display text-[22px] font-semibold">
-                                $ {formatVeAmount(total)}
-                            </span>
-                        </div>
-                        <Link
-                            href={index({ query: { month: nextMonth } })}
-                            data-test="next-month"
-                            aria-label="Mes siguiente"
-                            className={arrow}
-                        >
-                            <ChevronRight className="size-5" />
-                        </Link>
-                    </div>
-                </header>
+                            Sin gastos en este mes.
+                        </p>
+                    )}
 
-                {groups.length === 0 && (
-                    <p
-                        data-test="empty-month"
-                        className="rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground"
-                    >
-                        Sin gastos en este mes.
-                    </p>
-                )}
+                    {groups.map(([day, dayExpenses]) => (
+                        <section key={day}>
+                            <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-hairline pb-3 lg:px-4">
+                                <h2 className="text-base font-bold sm:text-lg">
+                                    {dayLabel(day)}
+                                </h2>
+                                <span className="text-sm font-semibold tabular-nums sm:text-base">
+                                    {dayRates[day] !== undefined
+                                        ? `BCV ${formatVeRate(Number(dayRates[day].rate))}`
+                                        : 'Sin tasa'}
+                                </span>
+                            </header>
 
-                {groups.map(([day, dayExpenses]) => (
-                    <section key={day} className="grid gap-2">
-                        <header className="flex items-baseline justify-between gap-2 px-1">
-                            <h2 className="text-[13px] font-semibold text-muted-foreground">
-                                {dayLabel(day)}
-                            </h2>
-                            <span className="text-xs text-muted-foreground">
-                                {dayRates[day] !== undefined
-                                    ? `BCV ${formatVeRate(Number(dayRates[day].rate))}`
-                                    : 'Sin tasa'}
-                            </span>
-                        </header>
-
-                        <ul className="overflow-hidden rounded-2xl bg-card">
-                            {dayExpenses.map((expense) => (
-                                <ExpenseRow
-                                    key={expense.id}
-                                    expense={expense}
-                                    online={online}
-                                />
-                            ))}
-                        </ul>
-                    </section>
-                ))}
+                            <ul>
+                                {dayExpenses.map((expense) => (
+                                    <ExpenseRow
+                                        key={expense.id}
+                                        expense={expense}
+                                        online={online}
+                                    />
+                                ))}
+                            </ul>
+                        </section>
+                    ))}
+                </div>
             </div>
         </>
     );

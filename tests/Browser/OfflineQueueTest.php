@@ -150,7 +150,7 @@ it('disables Mes, CSV, Editar and Borrar with Requiere conexión when offline', 
     $page->assertSee('CSV');
 
     $page->offline();
-    $page->assertSeeIn('[data-test="export-csv"]', 'Requiere conexión')
+    $page->assertSeeIn('[data-test="header-export-csv"]', 'Requiere conexión')
         ->assertSeeIn('[data-test="edit-expense"]', 'Requiere conexión');
 
     $page->online();

@@ -81,7 +81,7 @@ export default function CategoryTotals({
         <ul
             data-test="category-totals"
             aria-label="Por renglón"
-            className="flex flex-col rounded-[20px] bg-card px-4 py-1.5"
+            className="flex flex-col"
         >
             {categories.map((category) => {
                 const color = categoryColor(category.name).dot;
@@ -90,31 +90,22 @@ export default function CategoryTotals({
                     <li
                         key={category.name}
                         data-test="category-total"
-                        className="grid gap-2 border-b border-hairline py-3.5 last:border-b-0"
+                        className="border-b border-hairline py-4 sm:py-5"
                     >
-                        <div className="flex items-center gap-2.5">
+                        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-3 sm:gap-5">
                             <span
-                                className="size-2.5 rounded-full"
+                                className="size-3.5 rounded-full sm:size-4"
                                 style={{ background: color }}
                             />
-                            <span className="flex-1 text-[15px] font-semibold">
+                            <span className="text-base font-medium sm:text-lg">
                                 {category.name}
                             </span>
-                            <span className="text-[13px] text-muted-foreground">
+                            <span className="text-sm tabular-nums sm:text-base">
                                 {formatVePercent(category.percentage)}
                             </span>
-                            <span className="min-w-[84px] text-right font-display text-[17px] font-semibold">
+                            <span className="min-w-20 text-right font-display text-lg font-bold tabular-nums sm:min-w-28 sm:text-xl">
                                 $ {formatVeAmount(Number(category.total))}
                             </span>
-                        </div>
-                        <div className="h-1.5 overflow-hidden rounded-full bg-hairline">
-                            <div
-                                className="h-full rounded-full"
-                                style={{
-                                    width: `${category.percentage}%`,
-                                    background: color,
-                                }}
-                            />
                         </div>
                     </li>
                 );

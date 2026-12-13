@@ -20,19 +20,19 @@ it('shows two columns on desktop and stacks on mobile', function (): void {
     $desktop->assertVisible('[data-test="record-right-column"]')
         ->assertSee('Totales del mes por renglón')
         ->assertSee('Mercado')
-        ->assertSee('Nuevo gasto')
+        ->assertSee('Anotar gasto')
         ->assertSee('Exportar CSV')
         ->assertVisible('#desktop-method')
         ->assertScript('document.querySelector("[data-test=save-expense]").getBoundingClientRect().bottom <= innerHeight', true)
-        ->assertScript('getComputedStyle(document.querySelector("form")).backgroundColor', 'rgb(255, 255, 255)')
-        ->assertScript('getComputedStyle(document.querySelector("[data-test=save-expense]")).backgroundColor', 'rgb(14, 107, 83)')
+        ->assertScript('getComputedStyle(document.querySelector("form")).backgroundColor', 'rgb(255, 248, 238)')
+        ->assertScript('getComputedStyle(document.querySelector("[data-test=save-expense]")).backgroundColor', 'rgb(0, 61, 48)')
         ->assertScript('getComputedStyle(document.querySelector("[data-test=record-layout]")).gridTemplateColumns.split(" ").length', 2);
 
     $desktop->script('document.documentElement.classList.add("dark")');
     $desktop->assertScript('getComputedStyle(document.querySelector("main")).color', 'rgb(20, 32, 28)')
-        ->assertScript('getComputedStyle(document.querySelector("main").parentElement).backgroundColor', 'rgb(244, 246, 245)')
-        ->assertScript('getComputedStyle(document.querySelector("[data-test=save-expense]")).backgroundColor', 'rgb(14, 107, 83)')
-        ->assertScript('getComputedStyle(document.querySelector("header")).backgroundColor', 'rgb(20, 32, 28)');
+        ->assertScript('getComputedStyle(document.querySelector("main").parentElement).backgroundColor', 'rgb(255, 248, 238)')
+        ->assertScript('getComputedStyle(document.querySelector("[data-test=save-expense]")).backgroundColor', 'rgb(0, 61, 48)')
+        ->assertScript('getComputedStyle(document.querySelector("header")).backgroundColor', 'rgb(0, 61, 48)');
 
     $mobile = visit('/')->on()->mobile();
 

@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Actions\Rates\ResolveTodayExchangeRateAction;
+use App\DataTransferObjects\Rates\RateQuoteData;
+use App\Http\Resources\Rates\RateQuoteResource;
+use Closure;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -17,6 +21,8 @@ class HandleInertiaRequests extends Middleware
      * @var string
      */
     protected $rootView = 'app';
+
+    public function __construct(private readonly ResolveTodayExchangeRateAction $resolveTodayRate) {}
 
     /**
      * Determines the current asset version.
@@ -39,11 +45,33 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
+            ...$this->activeRate($request),
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),
             ],
             'sidebarOpen' => !$request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+        ];
+    }
+
+    /**
+     * Shared so the layout header can show the active rate on every expense screen.
+     * Other screens must not trigger a rate lookup against external services.
+     *
+     * @return array<string, Closure(): ?RateQuoteResource>
+     */
+    private function activeRate(Request $request): array
+    {
+        if ($request->user() === null || !$request->routeIs('expenses.*')) {
+            return [];
+        }
+
+        return [
+            'todayRate' => function (): ?RateQuoteResource {
+                $quote = ($this->resolveTodayRate)();
+
+                return $quote instanceof RateQuoteData ? new RateQuoteResource($quote) : null;
+            },
         ];
     }
 }

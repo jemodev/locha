@@ -137,3 +137,20 @@
         @apply bg-background text-foreground;
     }
 }
+
+.expense-shell {
+    --background: #fff8ee;
+    --card: var(--background);
+    --ink: #003d30;
+    --primary: var(--ink);
+    --brand-soft: #c6f6d5;
+    --border: #b7afa3;
+    --input: var(--border);
+    --hairline: #d9d0c4;
+}
+
+.expense-hero {
+    background: var(--ink) url('./locha-wave.svg') right bottom / auto 100%
+        no-repeat;
+    color: #fff8ee;
+}

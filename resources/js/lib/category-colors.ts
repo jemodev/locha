@@ -2,10 +2,10 @@ type CategoryColor = { dot: string; segment: string };
 
 const palette: Record<string, CategoryColor> = {
     Mercado: { dot: '#0E6B53', segment: '#2FA37F' },
-    'Comida fuera': { dot: '#B45309', segment: '#F0A35E' },
-    Vehículo: { dot: '#6B4FA0', segment: '#A58BD4' },
-    Servicios: { dot: '#2F5FA7', segment: '#6E97D6' },
-    Salud: { dot: '#B42318', segment: '#EE8B83' },
+    'Comida fuera': { dot: '#B45309', segment: '#e9a333' },
+    Vehículo: { dot: '#2075bc', segment: '#3985ce' },
+    Servicios: { dot: '#823b76', segment: '#943f83' },
+    Salud: { dot: '#B42318', segment: '#ed6b5c' },
     Hogar: { dot: '#0F766E', segment: '#5EC4BA' },
     Ocio: { dot: '#9D174D', segment: '#E58AB1' },
     Educación: { dot: '#4D7C0F', segment: '#A3CF5C' },

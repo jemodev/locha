@@ -4,7 +4,7 @@ import { useOnlineStatus } from '@/hooks/use-online-status';
 import { exportMethod } from '@/routes/expenses';
 
 const className =
-    'h-11 rounded-xl bg-card px-3.5 text-sm font-semibold shadow-none';
+    'h-11 rounded-lg border-0 bg-transparent px-2 text-base font-medium text-inherit shadow-none hover:bg-white/10 hover:text-inherit lg:hidden';
 
 export default function ExportCsvButton({ month }: { month: string }) {
     const online = useOnlineStatus();
@@ -19,7 +19,9 @@ export default function ExportCsvButton({ month }: { month: string }) {
                 className={className}
             >
                 <Download />
-                CSV · Requiere conexión
+                <span className="max-w-28 text-left text-xs leading-snug whitespace-normal">
+                    CSV · Requiere conexión
+                </span>
             </Button>
         );
     }
