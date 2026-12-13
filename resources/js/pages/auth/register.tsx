@@ -11,9 +11,10 @@ import { store } from '@/routes/register';
 
 type Props = {
     passwordRules: string;
+    formTimestamp: string;
 };
 
-export default function Register({ passwordRules }: Props) {
+export default function Register({ passwordRules, formTimestamp }: Props) {
     return (
         <>
             <Head title="Crear cuenta" />
@@ -25,6 +26,23 @@ export default function Register({ passwordRules }: Props) {
             >
                 {({ processing, errors }) => (
                     <div className="grid gap-6">
+                        <input
+                            type="hidden"
+                            name="form_timestamp"
+                            value={formTimestamp}
+                        />
+
+                        <div aria-hidden="true" className="sr-only">
+                            <label htmlFor="website">Website</label>
+                            <input
+                                id="website"
+                                type="text"
+                                name="website"
+                                tabIndex={-1}
+                                autoComplete="off"
+                                defaultValue=""
+                            />
+                        </div>
                         <div className="grid gap-2">
                             <Label
                                 htmlFor="name"
@@ -107,6 +125,8 @@ export default function Register({ passwordRules }: Props) {
                                 message={errors.password_confirmation}
                             />
                         </div>
+
+                        <InputError message={errors.registration} />
 
                         <Button
                             type="submit"

@@ -9,7 +9,12 @@ use App\Http\Controllers\Expense\RecordExpenseController;
 use App\Http\Controllers\Expense\StoreExpenseController;
 use App\Http\Controllers\Expense\SyncExpenseController;
 use Illuminate\Support\Facades\Route;
+use Laravel\Fortify\Http\Controllers\RegisteredUserController;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+Route::post('/register', [RegisteredUserController::class, 'store'])
+    ->middleware(['guest:'.config('fortify.guard'), 'throttle:register'])
+    ->name('register.store');
 
 // The generated SW precaches the manifest at the root (see vite.config.ts).
 Route::get('/manifest.webmanifest', fn (): BinaryFileResponse => response()->file(

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
 use Tests\TestCase;
 
 /*
@@ -46,7 +47,18 @@ expect()->extend('toBeOne', fn () => $this->toBe(1));
 |
 */
 
-function something()
+/**
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function validRegistrationPayload(array $overrides = []): array
 {
-    // ..
+    return array_merge([
+        'name' => 'Ana Perez',
+        'email' => 'ana@example.com',
+        'password' => 'SecurePass123!',
+        'password_confirmation' => 'SecurePass123!',
+        'website' => '',
+        'form_timestamp' => Crypt::encryptString((string) now()->subSeconds(5)->getTimestamp()),
+    ], $overrides);
 }

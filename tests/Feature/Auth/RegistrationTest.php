@@ -12,18 +12,14 @@ it('renders the registration screen', function (): void {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('auth/register')
-            ->has('passwordRules'));
+            ->has('passwordRules')
+            ->has('formTimestamp'));
 });
 
 it('registers a new user, authenticates them, and requires email verification', function (): void {
     Notification::fake();
 
-    $response = $this->post(route('register.store'), [
-        'name' => 'Ana Perez',
-        'email' => 'ana@example.com',
-        'password' => 'SecurePass123!',
-        'password_confirmation' => 'SecurePass123!',
-    ]);
+    $response = $this->post(route('register.store'), validRegistrationPayload());
 
     $response->assertRedirect(route('expenses.record'));
     $this->assertAuthenticated();
@@ -42,12 +38,7 @@ it('registers a new user, authenticates them, and requires email verification', 
 it('rejects registration with a duplicate email or invalid password', function (array $payload, string $errorField): void {
     User::factory()->create(['email' => 'existing@example.com']);
 
-    $response = $this->post(route('register.store'), array_merge([
-        'name' => 'Ana Perez',
-        'email' => 'ana@example.com',
-        'password' => 'SecurePass123!',
-        'password_confirmation' => 'SecurePass123!',
-    ], $payload));
+    $response = $this->post(route('register.store'), validRegistrationPayload($payload));
 
     $response->assertInvalid([$errorField]);
     $this->assertGuest();
