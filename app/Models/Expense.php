@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
+ * @property int $user_id
  * @property numeric-string $amount
  * @property Currency $currency
  * @property numeric-string $exchange_rate
@@ -32,7 +33,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  */
 #[Fillable([
-    'amount', 'currency', 'exchange_rate', 'rate_source', 'amount_usd',
+    'user_id', 'amount', 'currency', 'exchange_rate', 'rate_source', 'amount_usd',
     'category_id', 'payment_method', 'spent_on', 'notes', 'client_uuid',
 ])]
 #[UseEloquentBuilder(ExpenseBuilder::class)]
@@ -42,6 +43,11 @@ final class Expense extends Model
     use HasFactory;
 
     use HasRelations;
+
+    public function isOwnedBy(User $user): bool
+    {
+        return $this->user_id === $user->id;
+    }
 
     /**
      * Get the attributes that should be cast.

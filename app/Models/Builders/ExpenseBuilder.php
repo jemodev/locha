@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Builders;
 
 use App\Models\Expense;
+use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -15,6 +16,11 @@ use stdClass;
  */
 final class ExpenseBuilder extends Builder
 {
+    public function forUser(User $user): self
+    {
+        return $this->whereBelongsTo($user);
+    }
+
     public function inMonth(CarbonInterface $month): self
     {
         return $this->whereBetween('spent_on', [

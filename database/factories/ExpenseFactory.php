@@ -9,6 +9,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\RateSource;
 use App\Models\Category;
 use App\Models\Expense;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -25,6 +26,7 @@ class ExpenseFactory extends Factory
     public function definition(): array
     {
         return [
+            'user_id' => User::factory(),
             'amount' => fake()->randomFloat(2, 1, 10000),
             'currency' => Currency::Ves,
             'exchange_rate' => fake()->randomFloat(4, 1, 200),
