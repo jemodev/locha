@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\Category;
 use App\Models\ExchangeRate;
+use App\Models\Expense;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -86,4 +87,55 @@ it('returns 422 with a generic message when no rate is available', function (): 
     $response->assertJsonValidationErrors(['exchange_rate']);
     expect($response->json('errors.exchange_rate.0'))->not->toContain('Service Unavailable');
     $this->assertDatabaseCount('expenses', 0);
+});
+
+it('assigns the authenticated user and ignores user_id from the sync payload', function (): void {
+    Http::fake();
+    ExchangeRate::factory()->bcv()->create(['date' => '2026-12-04', 'rate' => '36.5000']);
+    $alice = User::factory()->create();
+    $bob = User::factory()->create();
+    $payload = syncPayload(['user_id' => $bob->id]);
+
+    $this->actingAs($alice)
+        ->postJson(route('expenses.sync'), $payload)
+        ->assertCreated();
+
+    $this->assertDatabaseHas('expenses', [
+        'client_uuid' => $payload['client_uuid'],
+        'user_id' => $alice->id,
+    ]);
+});
+
+it('creates a new expense when another user already owns the same client_uuid', function (): void {
+    Http::fake();
+    ExchangeRate::factory()->bcv()->create(['date' => '2026-12-04', 'rate' => '36.5000']);
+    $alice = User::factory()->create();
+    $bob = User::factory()->create();
+    $bobExpense = Expense::factory()->for($bob)->create([
+        'amount' => '999.00',
+        'notes' => 'bob private note',
+    ]);
+    $payload = syncPayload([
+        'client_uuid' => $bobExpense->client_uuid,
+        'amount' => '245,60',
+        'notes' => 'alice note',
+    ]);
+
+    $response = $this->actingAs($alice)->postJson(route('expenses.sync'), $payload);
+
+    $response->assertCreated();
+    expect($response->json('data.id'))->not->toBe($bobExpense->id)
+        ->and($response->json('data.notes'))->toBe('alice note')
+        ->and($response->json('data.amount'))->toBe('245.60');
+    $this->assertDatabaseCount('expenses', 2);
+    $this->assertDatabaseHas('expenses', [
+        'id' => $bobExpense->id,
+        'user_id' => $bob->id,
+        'notes' => 'bob private note',
+    ]);
+    $this->assertDatabaseHas('expenses', [
+        'id' => $response->json('data.id'),
+        'user_id' => $alice->id,
+        'client_uuid' => $bobExpense->client_uuid,
+    ]);
 });

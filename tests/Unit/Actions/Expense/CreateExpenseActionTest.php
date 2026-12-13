@@ -11,6 +11,7 @@ use App\Enums\RateSource;
 use App\Exceptions\Rates\RateUnavailableException;
 use App\Models\Category;
 use App\Models\ExchangeRate;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Http;
@@ -23,9 +24,11 @@ uses(TestCase::class, RefreshDatabase::class);
 
 it('creates an expense with the effective rate and the computed usd amount', function (): void {
     Http::fake();
+    $user = User::factory()->create();
     $category = Category::factory()->create();
     ExchangeRate::factory()->bcv()->create(['date' => '2026-12-04', 'rate' => '36.5000']);
     $data = new CreateExpenseData(
+        userId: $user->id,
         clientUuid: (string) Str::uuid(),
         amount: '245.60',
         currency: Currency::Ves,
@@ -39,7 +42,8 @@ it('creates an expense with the effective rate and the computed usd amount', fun
 
     $expense = resolve(CreateExpenseAction::class)($data);
 
-    expect($expense->amount)->toBe('245.60')
+    expect($expense->user_id)->toBe($user->id)
+        ->and($expense->amount)->toBe('245.60')
         ->and($expense->exchange_rate)->toBe('36.5000')
         ->and($expense->rate_source)->toBe(RateSource::Bcv)
         ->and($expense->amount_usd)->toBe('6.73')
@@ -52,10 +56,12 @@ it('creates an expense with the effective rate and the computed usd amount', fun
     Http::assertNothingSent();
 });
 
-it('returns the existing expense unchanged for a duplicated client_uuid', function (): void {
+it('returns the existing expense unchanged for a duplicated client_uuid of the same user', function (): void {
     Http::fake();
+    $user = User::factory()->create();
     ExchangeRate::factory()->bcv()->create(['date' => '2026-12-04', 'rate' => '36.5000']);
     $data = new CreateExpenseData(
+        userId: $user->id,
         clientUuid: (string) Str::uuid(),
         amount: '245.60',
         currency: Currency::Ves,
@@ -76,9 +82,51 @@ it('returns the existing expense unchanged for a duplicated client_uuid', functi
     $this->assertDatabaseCount('expenses', 1);
 });
 
+it('creates separate expenses when different users send the same client_uuid', function (): void {
+    Http::fake();
+    $alice = User::factory()->create();
+    $bob = User::factory()->create();
+    $category = Category::factory()->create();
+    $uuid = (string) Str::uuid();
+    ExchangeRate::factory()->bcv()->create(['date' => '2026-12-04', 'rate' => '36.5000']);
+    $action = resolve(CreateExpenseAction::class);
+
+    $bobExpense = $action(new CreateExpenseData(
+        userId: $bob->id,
+        clientUuid: $uuid,
+        amount: '100.00',
+        currency: Currency::Ves,
+        categoryId: $category->id,
+        paymentMethod: PaymentMethod::Cash,
+        spentOn: Date::parse('2026-12-05')->toImmutable(),
+        notes: 'bob note',
+        rateMode: RateMode::Auto,
+        manualRate: null,
+    ));
+
+    $aliceExpense = $action(new CreateExpenseData(
+        userId: $alice->id,
+        clientUuid: $uuid,
+        amount: '245.60',
+        currency: Currency::Ves,
+        categoryId: $category->id,
+        paymentMethod: PaymentMethod::Cash,
+        spentOn: Date::parse('2026-12-05')->toImmutable(),
+        notes: 'alice note',
+        rateMode: RateMode::Auto,
+        manualRate: null,
+    ));
+
+    expect($aliceExpense->id)->not->toBe($bobExpense->id)
+        ->and($aliceExpense->user_id)->toBe($alice->id)
+        ->and($aliceExpense->notes)->toBe('alice note');
+    $this->assertDatabaseCount('expenses', 2);
+});
+
 it('stores a manual rate with manual source and its usd amount', function (): void {
     Http::fake();
     $data = new CreateExpenseData(
+        userId: User::factory()->create()->id,
         clientUuid: (string) Str::uuid(),
         amount: '245.60',
         currency: Currency::Ves,
@@ -103,6 +151,7 @@ it('keeps the original source when using the last known rate', function (): void
     Http::fake();
     ExchangeRate::factory()->fallback()->create(['date' => '2026-12-01', 'rate' => '36.0000']);
     $data = new CreateExpenseData(
+        userId: User::factory()->create()->id,
         clientUuid: (string) Str::uuid(),
         amount: '360.00',
         currency: Currency::Ves,
@@ -128,6 +177,7 @@ it('does not create an expense when the rate is unavailable', function (): void 
         've.dolarapi.com/*' => Http::failedConnection(),
     ]);
     $data = new CreateExpenseData(
+        userId: User::factory()->create()->id,
         clientUuid: (string) Str::uuid(),
         amount: '245.60',
         currency: Currency::Ves,
@@ -146,6 +196,7 @@ it('does not create an expense when the rate is unavailable', function (): void 
 it('stores usd expenses at face value keeping the rate as reference', function (): void {
     Http::fake();
     $data = new CreateExpenseData(
+        userId: User::factory()->create()->id,
         clientUuid: (string) Str::uuid(),
         amount: '10.00',
         currency: Currency::Usd,

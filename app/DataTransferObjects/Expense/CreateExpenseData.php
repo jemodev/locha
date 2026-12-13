@@ -16,6 +16,7 @@ final readonly class CreateExpenseData
      * @param  numeric-string|null  $manualRate
      */
     public function __construct(
+        public int $userId,
         public string $clientUuid,
         public string $amount,
         public Currency $currency,

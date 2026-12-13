@@ -140,3 +140,17 @@ it('is idempotent for a duplicated client_uuid', function (): void {
 
     $this->assertDatabaseCount('expenses', 1);
 });
+
+it('assigns the authenticated user and ignores user_id from the payload', function (): void {
+    ExchangeRate::factory()->bcv()->create(['date' => '2026-12-04', 'rate' => '36.5000']);
+    $alice = User::factory()->create();
+    $bob = User::factory()->create();
+    $payload = expensePayload(['user_id' => $bob->id]);
+
+    $this->actingAs($alice)->post(route('expenses.store'), $payload)->assertRedirect(route('expenses.record'));
+
+    $this->assertDatabaseHas('expenses', [
+        'client_uuid' => $payload['client_uuid'],
+        'user_id' => $alice->id,
+    ]);
+});

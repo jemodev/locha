@@ -10,6 +10,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\RateMode;
 use App\Http\Requests\Concerns\ValidatesAndTransforms;
 use App\Http\Requests\Expense\Concerns\ValidatesExpenseFields;
+use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -33,7 +34,11 @@ final class StoreExpenseRequest extends FormRequest
 
     public function toDto(): CreateExpenseData
     {
+        /** @var User $user */
+        $user = $this->user();
+
         return new CreateExpenseData(
+            userId: $user->id,
             clientUuid: (string) $this->validated('client_uuid'),
             amount: $this->decimalAmount(),
             currency: Currency::from((string) $this->validated('currency')),

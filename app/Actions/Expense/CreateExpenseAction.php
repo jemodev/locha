@@ -18,7 +18,10 @@ final readonly class CreateExpenseAction
 
     public function __invoke(CreateExpenseData $data): Expense
     {
-        $existing = Expense::query()->where('client_uuid', $data->clientUuid)->first();
+        $existing = Expense::query()
+            ->where('user_id', $data->userId)
+            ->where('client_uuid', $data->clientUuid)
+            ->first();
 
         if ($existing !== null) {
             return $existing;
@@ -27,7 +30,10 @@ final readonly class CreateExpenseAction
         $quote = ($this->resolveExpenseRate)($data->spentOn, $data->rateMode, $data->manualRate);
 
         return Expense::query()->createOrFirst(
-            ['client_uuid' => $data->clientUuid],
+            [
+                'user_id' => $data->userId,
+                'client_uuid' => $data->clientUuid,
+            ],
             [
                 'amount' => $data->amount,
                 'currency' => $data->currency,
