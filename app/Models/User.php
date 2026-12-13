@@ -37,6 +37,11 @@ final class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
+    public static function isRegistrationOpen(int $maxUsers): bool
+    {
+        return self::query()->count() < $maxUsers;
+    }
+
     /**
      * @return HasMany<Expense, $this>
      */

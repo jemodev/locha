@@ -7,6 +7,7 @@ namespace App\Actions\Fortify;
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use App\Models\User;
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Contracts\Encryption\Encrypter;
 use Illuminate\Support\Facades\Validator;
@@ -24,8 +25,11 @@ final readonly class CreateNewUser implements CreatesNewUsers
 
     private const string BOT_ERROR_MESSAGE = 'No se pudo completar el registro. Intenta de nuevo.';
 
+    private const string CLOSED_ERROR_MESSAGE = 'Registro cerrado.';
+
     public function __construct(
         private Encrypter $encrypter,
+        private Repository $config,
     ) {}
 
     /**
@@ -35,6 +39,12 @@ final readonly class CreateNewUser implements CreatesNewUsers
      */
     public function create(array $input): User
     {
+        if (!User::isRegistrationOpen($this->config->integer('locha.max_users'))) {
+            throw ValidationException::withMessages([
+                'registration' => self::CLOSED_ERROR_MESSAGE,
+            ]);
+        }
+
         if (!$this->passesBotChecks($input)) {
             throw ValidationException::withMessages([
                 'registration' => self::BOT_ERROR_MESSAGE,

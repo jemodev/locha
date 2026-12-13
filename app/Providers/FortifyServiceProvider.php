@@ -6,7 +6,9 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Encryption\Encrypter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -60,10 +62,15 @@ final class FortifyServiceProvider extends ServiceProvider
         Fortify::registerView(function () {
             /** @var Encrypter $encrypter */
             $encrypter = $this->app->make(Encrypter::class);
+            /** @var Repository $config */
+            $config = $this->app->make(Repository::class);
+            $maxUsers = $config->integer('locha.max_users');
+            $closed = !User::isRegistrationOpen($maxUsers);
 
             return Inertia::render('auth/register', [
                 'passwordRules' => Password::defaults()->toPasswordRulesString(),
-                'formTimestamp' => $encrypter->encryptString((string) now()->getTimestamp()),
+                'formTimestamp' => $closed ? '' : $encrypter->encryptString((string) now()->getTimestamp()),
+                'closed' => $closed,
             ]);
         });
 
