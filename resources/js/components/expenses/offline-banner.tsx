@@ -40,10 +40,10 @@ export default function OfflineBanner({
         <section
             data-test="offline-banner"
             aria-live="polite"
-            className="grid gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm"
+            className="grid gap-3 rounded-2xl bg-warn-soft p-3.5 text-sm text-warn-ink"
         >
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 font-medium">
+                <div className="flex items-center gap-2.5 font-semibold">
                     {!online ? (
                         <CloudOff className="size-4 shrink-0" />
                     ) : (
@@ -65,7 +65,9 @@ export default function OfflineBanner({
                             </span>
                         )}
                         {online && pendingCount === 0 && items.length > 0 && (
-                            <span>Gastos pendientes con error de validación</span>
+                            <span>
+                                Gastos pendientes con error de validación
+                            </span>
                         )}
                     </div>
                 </div>
@@ -87,7 +89,7 @@ export default function OfflineBanner({
             {items.length > 0 && (
                 <ul
                     data-test="pending-expenses-list"
-                    className="grid gap-2 border-t border-amber-500/30 pt-3"
+                    className="grid gap-2 border-t border-warn-line pt-3"
                 >
                     {items.map((item) => {
                         const errorMessages = item.errors
@@ -99,7 +101,7 @@ export default function OfflineBanner({
                                 key={item.client_uuid}
                                 data-test="pending-expense-item"
                                 data-status={item.status}
-                                className="grid gap-1 rounded-lg border border-sidebar-border/70 bg-background/80 p-2.5 dark:border-sidebar-border"
+                                className="grid gap-1 rounded-xl bg-card p-3 text-foreground"
                             >
                                 <div className="flex items-center justify-between gap-2">
                                     <span className="font-medium">

@@ -12,6 +12,7 @@ import {
     SheetTrigger,
 } from '@/components/ui/sheet';
 import { formatVeRate, rateSourceLabels } from '@/lib/money';
+import { cn } from '@/lib/utils';
 import type { RateQuote } from '@/types/expenses';
 
 type Props = {
@@ -25,6 +26,7 @@ type Props = {
     onDateChange: (value: string) => void;
     onToggleManual: () => void;
     onManualRateChange: (value: string) => void;
+    triggerClassName?: string;
 };
 
 export default function DateRateSheet({
@@ -38,6 +40,7 @@ export default function DateRateSheet({
     onDateChange,
     onToggleManual,
     onManualRateChange,
+    triggerClassName,
 }: Props) {
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
@@ -45,14 +48,17 @@ export default function DateRateSheet({
                 <Button
                     type="button"
                     variant="outline"
-                    size="icon"
                     data-test="date-rate-trigger"
                     aria-label="Cambiar fecha o tasa"
+                    className={cn(
+                        'size-14 shrink-0 rounded-2xl bg-card shadow-none',
+                        triggerClassName,
+                    )}
                 >
-                    <CalendarIcon />
+                    <CalendarIcon className="size-[22px]" />
                 </Button>
             </SheetTrigger>
-            <SheetContent side="bottom">
+            <SheetContent side="bottom" className="rounded-t-3xl">
                 <SheetHeader>
                     <SheetTitle>Fecha y tasa</SheetTitle>
                     <SheetDescription>
@@ -68,7 +74,9 @@ export default function DateRateSheet({
                             type="date"
                             max={maxDate}
                             value={spentOn}
-                            onChange={(event) => onDateChange(event.target.value)}
+                            onChange={(event) =>
+                                onDateChange(event.target.value)
+                            }
                         />
                     </div>
 
@@ -87,6 +95,7 @@ export default function DateRateSheet({
                         data-test="sheet-manual-toggle"
                         aria-pressed={manualMode}
                         onClick={onToggleManual}
+                        className="h-11 rounded-xl"
                     >
                         {manualMode
                             ? 'Volver a la tasa automática'
@@ -112,7 +121,11 @@ export default function DateRateSheet({
                     )}
 
                     <SheetClose asChild>
-                        <Button type="button" data-test="sheet-close">
+                        <Button
+                            type="button"
+                            data-test="sheet-close"
+                            className="h-12 rounded-2xl text-base"
+                        >
                             Listo
                         </Button>
                     </SheetClose>

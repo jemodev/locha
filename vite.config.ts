@@ -14,8 +14,11 @@ export default defineConfig({
             input: ['resources/css/app.css', 'resources/js/app.tsx'],
             refresh: true,
             fonts: [
-                bunny('Instrument Sans', {
-                    weights: [400, 500, 600],
+                bunny('Inter', {
+                    weights: [400, 500, 600, 700],
+                }),
+                bunny('Space Grotesk', {
+                    weights: [500, 600, 700],
                 }),
             ],
         }),
@@ -49,8 +52,8 @@ export default defineConfig({
                 start_url: '/',
                 scope: '/',
                 display: 'standalone',
-                theme_color: '#09090b',
-                background_color: '#ffffff',
+                theme_color: '#f4f6f5',
+                background_color: '#f4f6f5',
                 icons: [
                     {
                         src: '/icons/icon-192.png',

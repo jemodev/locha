@@ -21,17 +21,18 @@ it('queues expenses in IndexedDB while offline and syncs them automatically when
     $page->offline();
 
     $page->assertSee('Sin conexión')
+        ->assertSee('Guardar en el teléfono')
         ->fill('amount', '245,60')
         ->click('Mercado')
-        ->click('Efectivo')
-        ->click('Guardar')
+        ->select('#desktop-method', 'cash')
+        ->click('Guardar en el teléfono')
         ->assertSeeIn('[data-test="pending-sync-count"]', '1 gasto por sincronizar');
 
     $page->fill('amount', '10')
         ->click('[aria-label="Dólares"]')
         ->click('Comida fuera')
-        ->click('Pago móvil')
-        ->click('Guardar')
+        ->select('#desktop-method', 'mobile_payment')
+        ->click('Guardar en el teléfono')
         ->assertSeeIn('[data-test="pending-sync-count"]', '2 gastos por sincronizar')
         ->assertCount('[data-test="pending-expense-item"]', 2);
 
@@ -113,8 +114,8 @@ it('marks a queued expense as rejected on 422 without retrying in a loop', funct
 
     $page->fill('amount', '0')
         ->click('Mercado')
-        ->click('Efectivo')
-        ->click('Guardar')
+        ->select('#desktop-method', 'cash')
+        ->click('Guardar en el teléfono')
         ->assertSeeIn('[data-test="pending-sync-count"]', '1 gasto por sincronizar');
 
     $page->online();

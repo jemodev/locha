@@ -1,25 +1,24 @@
 import { Head, Link } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight, Download, Pencil } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import ExportCsvButton from '@/components/expenses/export-csv-button';
 import { useOnlineStatus } from '@/hooks/use-online-status';
+import { categoryColor } from '@/lib/category-colors';
+import { asDate, formatMonthYear } from '@/lib/dates';
 import { formatVeAmount, formatVeRate } from '@/lib/money';
-import { edit, exportMethod, index } from '@/routes/expenses';
+import { cn } from '@/lib/utils';
+import { edit, index } from '@/routes/expenses';
 import type { Expense, IndexExpenseProps } from '@/types/expenses';
 
-const monthFormatter = new Intl.DateTimeFormat('es-VE', {
-    month: 'long',
-    year: 'numeric',
-});
-
 const dayFormatter = new Intl.DateTimeFormat('es-VE', {
-    weekday: 'long',
+    weekday: 'short',
     day: 'numeric',
-    month: 'long',
+    month: 'short',
 });
 
-function asDate(value: string): Date {
-    return new Date(`${value}T12:00:00`);
+function dayLabel(day: string): string {
+    const label = dayFormatter.format(asDate(day)).replace(/\./g, '');
+
+    return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 function groupByDay(expenses: Expense[]): [string, Expense[]][] {
@@ -34,6 +33,77 @@ function groupByDay(expenses: Expense[]): [string, Expense[]][] {
     return [...groups.entries()];
 }
 
+function ExpenseRow({
+    expense,
+    online,
+}: {
+    expense: Expense;
+    online: boolean;
+}) {
+    const rowClass =
+        'flex min-h-11 items-center gap-3 border-b border-hairline px-3.5 py-3 last:border-b-0';
+    const content = (
+        <>
+            <span
+                className="size-2.5 shrink-0 rounded-full"
+                style={{ background: categoryColor(expense.category.name).dot }}
+            />
+            <span className="grid min-w-0 flex-1 gap-0.5">
+                <span className="truncate text-[15px] font-semibold">
+                    {expense.notes ?? expense.category.name}
+                </span>
+                <span className="text-[13px] text-muted-foreground">
+                    {expense.category.name} · {expense.payment_method_label}
+                </span>
+                {!online && (
+                    <span className="text-xs text-muted-foreground">
+                        Editar · Requiere conexión
+                    </span>
+                )}
+            </span>
+            <span className="grid justify-items-end gap-0.5">
+                <span className="font-display text-base font-semibold">
+                    $ {formatVeAmount(Number(expense.amount_usd))}
+                </span>
+                {expense.paid_in_usd ? (
+                    <span
+                        data-test="paid-in-usd"
+                        className="rounded-md bg-warn-soft px-1.5 py-0.5 text-[11px] font-bold text-warn-ink"
+                    >
+                        PAGADO EN $
+                    </span>
+                ) : (
+                    <span className="text-xs text-muted-foreground">
+                        Bs {formatVeAmount(Number(expense.amount))}
+                    </span>
+                )}
+            </span>
+        </>
+    );
+
+    return (
+        <li data-test="expense-row">
+            {online ? (
+                <Link
+                    href={edit(expense.id)}
+                    data-test="edit-expense"
+                    className={cn(rowClass, 'hover:bg-secondary/50')}
+                >
+                    {content}
+                </Link>
+            ) : (
+                <div
+                    data-test="edit-expense"
+                    aria-disabled="true"
+                    className={rowClass}
+                >
+                    {content}
+                </div>
+            )}
+        </li>
+    );
+}
+
 export default function Index({
     month,
     prevMonth,
@@ -43,81 +113,60 @@ export default function Index({
 }: IndexExpenseProps) {
     const online = useOnlineStatus();
     const groups = groupByDay(expenses.data);
+    const total = expenses.data.reduce(
+        (sum, expense) => sum + Number(expense.amount_usd),
+        0,
+    );
+    const arrow =
+        'flex size-11 items-center justify-center rounded-[10px]';
 
     return (
         <>
             <Head title="Gastos" />
 
-            <div className="flex h-full flex-1 flex-col gap-4 p-4">
-                <header className="flex items-center justify-between gap-2">
-                    <Button
-                        asChild
-                        variant="outline"
-                        size="icon"
-                        aria-label="Mes anterior"
-                    >
+            <div className="flex flex-1 flex-col gap-4 px-5 lg:mx-auto lg:w-full lg:max-w-2xl lg:pt-7">
+                <header className="grid gap-3.5 pt-5 lg:pt-0">
+                    <div className="flex items-center justify-between">
+                        <h1 className="font-display text-2xl font-semibold">
+                            Gastos
+                        </h1>
+                        <ExportCsvButton month={month} />
+                    </div>
+                    <div className="flex items-center justify-between rounded-2xl bg-card p-1.5">
                         <Link
                             href={index({ query: { month: prevMonth } })}
                             data-test="prev-month"
+                            aria-label="Mes anterior"
+                            className={arrow}
                         >
-                            <ChevronLeft />
+                            <ChevronLeft className="size-5" />
                         </Link>
-                    </Button>
-                    <h1
-                        data-test="month-label"
-                        className="text-lg font-semibold capitalize"
-                    >
-                        {monthFormatter.format(asDate(`${month}-01`))}
-                    </h1>
-                    <Button
-                        asChild
-                        variant="outline"
-                        size="icon"
-                        aria-label="Mes siguiente"
-                    >
+                        <div className="grid justify-items-center">
+                            <span
+                                data-test="month-label"
+                                className="text-[13px] font-medium text-muted-foreground"
+                            >
+                                {formatMonthYear(`${month}-01`)}
+                            </span>
+                            <span className="font-display text-[22px] font-semibold">
+                                $ {formatVeAmount(total)}
+                            </span>
+                        </div>
                         <Link
                             href={index({ query: { month: nextMonth } })}
                             data-test="next-month"
+                            aria-label="Mes siguiente"
+                            className={arrow}
                         >
-                            <ChevronRight />
+                            <ChevronRight className="size-5" />
                         </Link>
-                    </Button>
+                    </div>
                 </header>
-
-                <div>
-                    {online ? (
-                        <Button
-                            asChild
-                            variant="outline"
-                            data-test="export-csv"
-                            className="w-full sm:w-auto"
-                        >
-                            <a
-                                href={exportMethod.url({ query: { month } })}
-                                download
-                            >
-                                <Download />
-                                CSV
-                            </a>
-                        </Button>
-                    ) : (
-                        <Button
-                            type="button"
-                            variant="outline"
-                            disabled
-                            data-test="export-csv"
-                            className="w-full sm:w-auto"
-                        >
-                            <Download />
-                            CSV · Requiere conexión
-                        </Button>
-                    )}
-                </div>
 
                 {groups.length === 0 && (
                     <p
                         data-test="empty-month"
-                        className="rounded-xl border border-sidebar-border/70 p-6 text-center text-sm text-muted-foreground dark:border-sidebar-border"
+                        className="rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground"
                     >
                         Sin gastos en este mes.
                     </p>
@@ -125,84 +174,24 @@ export default function Index({
 
                 {groups.map(([day, dayExpenses]) => (
                     <section key={day} className="grid gap-2">
-                        <header className="flex items-baseline justify-between gap-2 border-b border-sidebar-border/70 pb-1 dark:border-sidebar-border">
-                            <h2 className="text-sm font-semibold capitalize">
-                                {dayFormatter.format(asDate(day))}
+                        <header className="flex items-baseline justify-between gap-2 px-1">
+                            <h2 className="text-[13px] font-semibold text-muted-foreground">
+                                {dayLabel(day)}
                             </h2>
                             <span className="text-xs text-muted-foreground">
                                 {dayRates[day] !== undefined
-                                    ? `Tasa: ${formatVeRate(Number(dayRates[day].rate))} Bs/$`
+                                    ? `BCV ${formatVeRate(Number(dayRates[day].rate))}`
                                     : 'Sin tasa'}
                             </span>
                         </header>
 
-                        <ul className="grid gap-2">
+                        <ul className="overflow-hidden rounded-2xl bg-card">
                             {dayExpenses.map((expense) => (
-                                <li
+                                <ExpenseRow
                                     key={expense.id}
-                                    data-test="expense-row"
-                                    className="grid gap-1 rounded-xl border border-sidebar-border/70 p-3 dark:border-sidebar-border"
-                                >
-                                    <div className="flex items-center justify-between gap-2">
-                                        <span className="font-medium">
-                                            {expense.category.name}
-                                        </span>
-                                        <span className="font-semibold">
-                                            {expense.currency === 'USD' ? '$ ' : 'Bs '}
-                                            {formatVeAmount(Number(expense.amount))}
-                                        </span>
-                                    </div>
-                                    <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
-                                        <span>
-                                            {expense.payment_method_label}
-                                        </span>
-                                        <span>
-                                            {formatVeAmount(Number(expense.amount_usd))} $
-                                        </span>
-                                    </div>
-                                    {expense.paid_in_usd && (
-                                        <Badge
-                                            variant="secondary"
-                                            data-test="paid-in-usd"
-                                            className="w-fit"
-                                        >
-                                            PAGADO EN $
-                                        </Badge>
-                                    )}
-                                    {expense.notes !== null && (
-                                        <p className="text-sm text-muted-foreground">
-                                            {expense.notes}
-                                        </p>
-                                    )}
-                                    {online ? (
-                                        <Button
-                                            asChild
-                                            variant="ghost"
-                                            size="sm"
-                                            className="w-fit px-0"
-                                        >
-                                            <Link
-                                                href={edit(expense.id)}
-                                                data-test="edit-expense"
-                                            >
-                                                <Pencil />
-                                                Editar
-                                            </Link>
-                                        </Button>
-                                    ) : (
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="sm"
-                                            disabled
-                                            data-test="edit-expense"
-                                            className="w-fit px-0"
-                                        >
-                                            <Pencil />
-                                            Editar · Requiere conexión
-                                        </Button>
-                                    )}
-                                </li>
+                                    expense={expense}
+                                    online={online}
+                                />
                             ))}
                         </ul>
                     </section>

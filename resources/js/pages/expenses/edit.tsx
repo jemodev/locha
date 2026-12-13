@@ -1,4 +1,10 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import {
+    ArrowLeftRight,
+    CalendarDays,
+    ChevronLeft,
+    Trash2,
+} from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import DateRateSheet from '@/components/expenses/date-rate-sheet';
 import ExpenseFields from '@/components/expenses/expense-fields';
@@ -89,43 +95,59 @@ export default function Edit({
         <>
             <Head title="Editar gasto" />
 
-            <div className="flex h-full flex-1 flex-col gap-4 p-4">
-                <header
+            <div className="flex flex-1 flex-col gap-3.5 px-5 pb-5 lg:mx-auto lg:w-full lg:max-w-xl lg:pt-7">
+                <header className="-ml-3 flex items-center gap-2 pt-3.5">
+                    <Link
+                        href={index()}
+                        aria-label="Volver a gastos"
+                        className="flex size-11 items-center justify-center rounded-xl"
+                    >
+                        <ChevronLeft className="size-[22px]" />
+                    </Link>
+                    <h1 className="font-display text-[22px] font-semibold">
+                        Editar gasto
+                    </h1>
+                </header>
+
+                <section
                     data-test="rate-header"
-                    className="grid gap-2 rounded-xl border border-sidebar-border/70 p-4 dark:border-sidebar-border"
+                    className="grid gap-1 rounded-[20px] bg-card px-4 py-1.5"
                 >
-                    <div className="flex items-start justify-between gap-2">
-                        <div className="grid gap-1">
-                            {quote !== null && (
-                                <p className="text-sm text-muted-foreground">
-                                    {quote.date === localToday()
-                                        ? 'Tasa de hoy'
-                                        : `Tasa del ${quote.date}`}
-                                    :{' '}
-                                    <span className="text-base font-semibold text-foreground">
-                                        {formatVeRate(Number(quote.rate))} Bs/$
-                                    </span>{' '}
-                                    · {rateSourceLabels[quote.source] ?? quote.source}
-                                </p>
-                            )}
-                            {manualMode && (
-                                <p className="text-sm text-muted-foreground">
-                                    Tasa manual:{' '}
-                                    <span className="font-semibold text-foreground">
-                                        {data.exchange_rate !== ''
-                                            ? data.exchange_rate
-                                            : 'sin escribir'}
-                                    </span>
-                                </p>
-                            )}
-                            <p className="text-sm text-muted-foreground">
-                                Fecha: {data.spent_on}
-                            </p>
-                            <InputError message={errors.exchange_rate} />
-                            <InputError message={errors.spent_on} />
-                        </div>
+                    <div className="flex min-h-14 items-center gap-3 border-b border-hairline">
+                        <CalendarDays className="size-5 text-muted-foreground" />
+                        <span className="flex-1 text-[15px] font-medium">
+                            Fecha
+                        </span>
+                        <span className="text-[15px] font-semibold">
+                            {data.spent_on}
+                        </span>
+                    </div>
+                    <div className="flex min-h-14 items-center gap-3">
+                        <ArrowLeftRight className="size-5 text-muted-foreground" />
+                        <span className="grid flex-1 gap-0.5">
+                            <span className="text-[15px] font-medium">
+                                Tasa
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                                {manualMode
+                                    ? 'Manual · lo que te cobraron'
+                                    : quote !== null
+                                      ? `${quote.date === localToday() ? 'Tasa de hoy' : `Tasa del ${quote.date}`} · ${rateSourceLabels[quote.source] ?? quote.source}`
+                                      : 'Sin tasa'}
+                            </span>
+                        </span>
+                        <span className="text-[15px] font-semibold">
+                            {manualMode
+                                ? data.exchange_rate !== ''
+                                    ? data.exchange_rate
+                                    : 'sin escribir'
+                                : quote !== null
+                                  ? `${formatVeRate(Number(quote.rate))} Bs/$`
+                                  : ''}
+                        </span>
                         <DateRateSheet
                             open={sheetOpen}
+                            triggerClassName="size-10 rounded-xl"
                             onOpenChange={setSheetOpen}
                             spentOn={data.spent_on}
                             maxDate={localToday()}
@@ -134,28 +156,37 @@ export default function Edit({
                             manualRate={data.exchange_rate}
                             onDateChange={onDateChange}
                             onToggleManual={() =>
-                                setData('rate_mode', manualMode ? 'auto' : 'manual')
+                                setData(
+                                    'rate_mode',
+                                    manualMode ? 'auto' : 'manual',
+                                )
                             }
                             onManualRateChange={(value) =>
                                 setData('exchange_rate', value)
                             }
                         />
                     </div>
+                    <InputError message={errors.exchange_rate} />
+                    <InputError message={errors.spent_on} />
+                </section>
 
-                    {missingRate && (
-                        <NoRateNotice
-                            lastKnownRate={null}
-                            onUseLastKnown={() => setData('rate_mode', 'auto')}
-                            onUseManual={() => {
-                                setData('rate_mode', 'manual');
-                                setSheetOpen(true);
-                            }}
-                        />
-                    )}
-                </header>
+                {missingRate && (
+                    <NoRateNotice
+                        lastKnownRate={null}
+                        onUseLastKnown={() => setData('rate_mode', 'auto')}
+                        onUseManual={() => {
+                            setData('rate_mode', 'manual');
+                            setSheetOpen(true);
+                        }}
+                    />
+                )}
 
-                <form onSubmit={submit} className="flex flex-1 flex-col gap-4">
+                <form
+                    onSubmit={submit}
+                    className="flex flex-1 flex-col gap-3.5"
+                >
                     <ExpenseFields
+                        compact
                         amount={data.amount}
                         currency={data.currency}
                         categoryId={data.category_id}
@@ -167,8 +198,12 @@ export default function Edit({
                         errors={errors}
                         onAmountChange={(value) => setData('amount', value)}
                         onCurrencyChange={(value) => setData('currency', value)}
-                        onCategoryChange={(value) => setData('category_id', value)}
-                        onMethodChange={(value) => setData('payment_method', value)}
+                        onCategoryChange={(value) =>
+                            setData('category_id', value)
+                        }
+                        onMethodChange={(value) =>
+                            setData('payment_method', value)
+                        }
                         onNotesChange={(value) => setData('notes', value)}
                     />
 
@@ -178,74 +213,86 @@ export default function Edit({
                         </p>
                     )}
 
-                    <Button
-                        type="submit"
-                        data-test="update-expense"
-                        disabled={
-                            !online ||
-                            processing ||
-                            loadingRate ||
-                            missingRate ||
-                            missingManualRate
-                        }
-                        className="h-12 text-base"
-                    >
-                        {!online
-                            ? 'Guardar cambios · Requiere conexión'
-                            : processing
-                              ? 'Guardando…'
-                              : 'Guardar cambios'}
-                    </Button>
+                    <div className="mt-auto grid gap-2.5">
+                        <Button
+                            type="submit"
+                            data-test="update-expense"
+                            disabled={
+                                !online ||
+                                processing ||
+                                loadingRate ||
+                                missingRate ||
+                                missingManualRate
+                            }
+                            className="h-14 rounded-2xl text-[17px] font-semibold"
+                        >
+                            {!online
+                                ? 'Guardar cambios · Requiere conexión'
+                                : processing
+                                  ? 'Guardando…'
+                                  : 'Guardar cambios'}
+                        </Button>
 
-                    <Dialog>
-                        <DialogTrigger asChild>
-                            <Button
-                                type="button"
-                                variant="destructive"
-                                data-test="delete-expense"
-                                disabled={!online}
-                                className="h-12 text-base"
-                            >
-                                {!online
-                                    ? 'Borrar · Requiere conexión'
-                                    : 'Borrar'}
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>¿Borrar este gasto?</DialogTitle>
-                                <DialogDescription>
-                                    Se elimina de forma permanente y deja de
-                                    contar en Gastos, Mes y CSV.
-                                </DialogDescription>
-                            </DialogHeader>
-                            <DialogFooter>
-                                <DialogClose asChild>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        data-test="cancel-delete"
-                                    >
-                                        Cancelar
-                                    </Button>
-                                </DialogClose>
+                        <Dialog>
+                            <DialogTrigger asChild>
                                 <Button
                                     type="button"
-                                    variant="destructive"
-                                    data-test="confirm-delete"
-                                    disabled={deleting}
-                                    onClick={() =>
-                                        router.delete(destroy.url(expense.data.id), {
-                                            onStart: () => setDeleting(true),
-                                            onFinish: () => setDeleting(false),
-                                        })
-                                    }
+                                    variant="outline"
+                                    data-test="delete-expense"
+                                    disabled={!online}
+                                    className="h-12 rounded-[14px] border-[#e8b4ae] bg-transparent text-[15px] font-semibold text-destructive shadow-none hover:bg-destructive/5 hover:text-destructive"
                                 >
-                                    {deleting ? 'Borrando…' : 'Borrar definitivamente'}
+                                    <Trash2 />
+                                    {!online
+                                        ? 'Borrar · Requiere conexión'
+                                        : 'Borrar gasto'}
                                 </Button>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
+                            </DialogTrigger>
+                            <DialogContent>
+                                <DialogHeader>
+                                    <DialogTitle>
+                                        ¿Borrar este gasto?
+                                    </DialogTitle>
+                                    <DialogDescription>
+                                        Se elimina de forma permanente y deja de
+                                        contar en Gastos, Mes y CSV.
+                                    </DialogDescription>
+                                </DialogHeader>
+                                <DialogFooter>
+                                    <DialogClose asChild>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            data-test="cancel-delete"
+                                        >
+                                            Cancelar
+                                        </Button>
+                                    </DialogClose>
+                                    <Button
+                                        type="button"
+                                        variant="destructive"
+                                        data-test="confirm-delete"
+                                        disabled={deleting}
+                                        onClick={() =>
+                                            router.delete(
+                                                destroy.url(expense.data.id),
+                                                {
+                                                    onStart: () =>
+                                                        setDeleting(true),
+                                                    onFinish: () =>
+                                                        setDeleting(false),
+                                                },
+                                            )
+                                        }
+                                    >
+                                        {deleting
+                                            ? 'Borrando…'
+                                            : 'Borrar definitivamente'}
+                                    </Button>
+                                </DialogFooter>
+                            </DialogContent>
+                        </Dialog>
+                    </div>
                 </form>
             </div>
         </>

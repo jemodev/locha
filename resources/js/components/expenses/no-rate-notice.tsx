@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button';
 import { formatVeRate } from '@/lib/money';
 import type { RateQuote } from '@/types/expenses';
 
@@ -14,30 +13,43 @@ export default function NoRateNotice({
     onUseManual,
 }: Props) {
     return (
-        <div data-test="no-rate-notice" className="grid gap-2">
-            <p className="text-sm font-medium">
-                Sin tasa disponible para esta fecha.
-            </p>
+        <section
+            data-test="no-rate-notice"
+            aria-labelledby="no-rate-title"
+            className="grid gap-3 rounded-[20px] border border-warn-line bg-card p-4"
+        >
+            <div className="grid gap-1">
+                <h2 id="no-rate-title" className="text-base font-bold">
+                    Sin tasa disponible para esta fecha.
+                </h2>
+                <p className="text-sm leading-snug text-muted-foreground">
+                    Elige cómo seguir:
+                </p>
+            </div>
             {lastKnownRate !== null && (
-                <Button
+                <button
                     type="button"
-                    variant="outline"
                     data-test="use-last-known"
                     onClick={onUseLastKnown}
+                    className="flex min-h-[52px] items-center justify-between gap-3 rounded-[14px] border-2 border-primary bg-brand-soft px-3.5 text-left"
                 >
-                    Usar última conocida:{' '}
-                    {formatVeRate(Number(lastKnownRate.rate))} Bs/$ del{' '}
-                    {lastKnownRate.date}
-                </Button>
+                    <span className="grid gap-0.5">
+                        <span className="text-[15px] font-semibold">
+                            Usar última conocida:{' '}
+                            {formatVeRate(Number(lastKnownRate.rate))} Bs/$ del{' '}
+                            {lastKnownRate.date}
+                        </span>
+                    </span>
+                </button>
             )}
-            <Button
+            <button
                 type="button"
-                variant="outline"
                 data-test="use-manual-rate"
                 onClick={onUseManual}
+                className="flex min-h-12 items-center justify-center rounded-[14px] border border-border bg-card px-3.5 text-[15px] font-medium"
             >
                 Escribir tasa manual
-            </Button>
-        </div>
+            </button>
+        </section>
     );
 }
