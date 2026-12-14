@@ -76,3 +76,13 @@ export type EditExpenseProps = {
     paymentMethods: PaymentMethodOption[];
     proposedRate?: { data: RateQuote } | null;
 };
+
+export type ScannedReceipt = {
+    amount: string;
+    currency: 'VES' | 'USD';
+    spent_on: string;
+    category_id: number | null;
+    payment_method: string | null;
+    notes: string | null;
+    low_confidence: boolean;
+};

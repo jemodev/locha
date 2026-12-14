@@ -8,6 +8,7 @@ use App\Http\Controllers\Expense\MonthSummaryController;
 use App\Http\Controllers\Expense\RecordExpenseController;
 use App\Http\Controllers\Expense\StoreExpenseController;
 use App\Http\Controllers\Expense\SyncExpenseController;
+use App\Http\Controllers\Receipts\ScanReceiptController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\RegisteredUserController;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -26,6 +27,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/', RecordExpenseController::class)->name('expenses.record');
     Route::post('/expenses', StoreExpenseController::class)->name('expenses.store');
     Route::post('/expenses/sync', SyncExpenseController::class)->name('expenses.sync');
+    Route::post('/expenses/receipts/scan', ScanReceiptController::class)->name('expenses.receipts.scan');
     Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
     Route::get('/expenses/csv', ExportExpensesController::class)->name('expenses.export');
     Route::get('/expenses/{expense}/edit', [ExpenseController::class, 'edit'])->can('update', 'expense')->name('expenses.edit');

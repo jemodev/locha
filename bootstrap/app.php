@@ -3,11 +3,13 @@
 declare(strict_types=1);
 
 use App\Exceptions\Rates\RateUnavailableException;
+use App\Exceptions\Receipts\ReceiptUnreadableException;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -37,5 +39,13 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (): ValidationException => ValidationException::withMessages([
                 'exchange_rate' => 'No hay tasa disponible para esa fecha. Usa la última tasa conocida o escribe una tasa manual.',
             ]),
+        );
+
+        $exceptions->dontReport(ReceiptUnreadableException::class);
+
+        $exceptions->render(
+            fn (ReceiptUnreadableException $exception): JsonResponse => response()->json([
+                'message' => 'No pudimos leer la factura. Anótala a mano.',
+            ], 422),
         );
     })->create();
