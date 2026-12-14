@@ -27,7 +27,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/', RecordExpenseController::class)->name('expenses.record');
     Route::post('/expenses', StoreExpenseController::class)->name('expenses.store');
     Route::post('/expenses/sync', SyncExpenseController::class)->name('expenses.sync');
-    Route::post('/expenses/receipts/scan', ScanReceiptController::class)->name('expenses.receipts.scan');
+    Route::post('/expenses/receipts/scan', ScanReceiptController::class)
+        ->middleware('throttle:receipt-scans')
+        ->name('expenses.receipts.scan');
     Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
     Route::get('/expenses/csv', ExportExpensesController::class)->name('expenses.export');
     Route::get('/expenses/{expense}/edit', [ExpenseController::class, 'edit'])->can('update', 'expense')->name('expenses.edit');

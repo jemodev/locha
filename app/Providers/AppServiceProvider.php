@@ -7,10 +7,14 @@ namespace App\Providers;
 use App\Receipts\Extractors\GeminiReceiptExtractor;
 use App\Receipts\ReceiptExtractor;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use InvalidArgumentException;
@@ -41,6 +45,26 @@ final class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureRateLimiting();
+    }
+
+    /**
+     * Configure application rate limiters.
+     */
+    protected function configureRateLimiting(): void
+    {
+        // shortcut: rolling 24h window, not calendar day; rejected uploads also consume quota.
+        RateLimiter::for('receipt-scans', function (Request $request): Limit {
+            $dailyLimit = (int) $this->app->make(Repository::class)->get('locha.receipts.daily_limit');
+            $userId = $request->user()?->getAuthIdentifier();
+            $key = is_scalar($userId) ? (string) $userId : (string) $request->ip();
+
+            return Limit::perDay($dailyLimit)
+                ->by($key)
+                ->response(fn (Request $request, array $headers): JsonResponse => response()->json([
+                    'message' => 'Llegaste al límite de escaneos de hoy',
+                ], 429, $headers));
+        });
     }
 
     /**
