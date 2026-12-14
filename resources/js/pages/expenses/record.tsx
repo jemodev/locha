@@ -1,5 +1,5 @@
 import { Deferred, Head, router, useForm } from '@inertiajs/react';
-import { ChevronRightIcon } from 'lucide-react';
+import { AlertTriangleIcon, ChevronRightIcon } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import CategoryTotals from '@/components/expenses/category-totals';
@@ -8,7 +8,9 @@ import ExpenseFields from '@/components/expenses/expense-fields';
 import ExpensesTable from '@/components/expenses/expenses-table';
 import NoRateNotice from '@/components/expenses/no-rate-notice';
 import OfflineBanner from '@/components/expenses/offline-banner';
+import ScanReceiptButton from '@/components/expenses/scan-receipt-button';
 import InputError from '@/components/input-error';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useOfflineSync } from '@/hooks/use-offline-sync';
@@ -21,7 +23,7 @@ import {
 } from '@/lib/money';
 import { uuid } from '@/lib/utils';
 import { record, store } from '@/routes/expenses';
-import type { RecordExpenseProps } from '@/types/expenses';
+import type { RecordExpenseProps, ScannedReceipt } from '@/types/expenses';
 
 export default function Record({
     categories,
@@ -34,6 +36,8 @@ export default function Record({
 }: RecordExpenseProps) {
     const [sheetOpen, setSheetOpen] = useState(false);
     const [loadingRate, setLoadingRate] = useState(false);
+    const [scanningReceipt, setScanningReceipt] = useState(false);
+    const [lowConfidenceWarning, setLowConfidenceWarning] = useState(false);
     const {
         online,
         items: pendingItems,
@@ -111,6 +115,17 @@ export default function Record({
         }
     }
 
+    function handleReceiptScanned(receipt: ScannedReceipt): void {
+        clearErrors();
+        setData('amount', receipt.amount);
+        setData('currency', receipt.currency);
+        setData('category_id', receipt.category_id);
+        setData('payment_method', receipt.payment_method);
+        setData('notes', receipt.notes ?? '');
+        onDateChange(receipt.spent_on);
+        setLowConfidenceWarning(receipt.low_confidence);
+    }
+
     async function enqueueCurrentExpense(): Promise<void> {
         clearErrors();
 
@@ -153,6 +168,7 @@ export default function Record({
         reset();
         setData('client_uuid', uuid());
         setData('spent_on', localToday());
+        setLowConfidenceWarning(false);
         toast.success(
             'Gasto guardado sin conexión. Se sincronizará al volver la señal.',
         );
@@ -172,6 +188,7 @@ export default function Record({
                 reset();
                 setData('client_uuid', uuid());
                 setData('spent_on', localToday());
+                setLowConfidenceWarning(false);
             },
             onNetworkError: () => {
                 void enqueueCurrentExpense();
@@ -223,6 +240,21 @@ export default function Record({
                                 setSheetOpen(true);
                             }}
                         />
+                    )}
+
+                    <ScanReceiptButton
+                        onScanned={handleReceiptScanned}
+                        onBusyChange={setScanningReceipt}
+                        disabled={processing}
+                    />
+
+                    {lowConfidenceWarning && (
+                        <Alert data-test="low-confidence-alert">
+                            <AlertTriangleIcon />
+                            <AlertDescription>
+                                Revisa los datos con cuidado
+                            </AlertDescription>
+                        </Alert>
                     )}
 
                     <form
@@ -335,6 +367,7 @@ export default function Record({
                                 data-test="save-expense"
                                 disabled={
                                     processing ||
+                                    scanningReceipt ||
                                     loadingRate ||
                                     missingRate ||
                                     missingManualRate
