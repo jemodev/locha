@@ -49,4 +49,12 @@ return [
         'connect_timeout' => env('DOLARAPI_CONNECT_TIMEOUT', 5),
     ],
 
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL', 'gemini-3.1-flash-lite'),
+        'url' => env('GEMINI_URL', 'https://generativelanguage.googleapis.com/v1beta'),
+        'timeout' => (int) env('GEMINI_TIMEOUT', 20),
+        'connect_timeout' => (int) env('GEMINI_CONNECT_TIMEOUT', 5),
+    ],
+
 ];
