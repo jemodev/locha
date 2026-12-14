@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "resources/views/vendor/mail/html/themes/default.css"
+        ],
+        "createdAt": "2026-12-14T12:26:24.001Z",
+        "reason": "agent: .button-* borders are the bulletproof email-button padding technique from Laravel's default mail theme, not side accents"
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "resources/views/vendor/mail/html/themes/default.css"
+        ],
+        "createdAt": "2026-12-14T12:26:24.025Z",
+        "reason": "agent: remaining hits are .button-* padding borders (email-client-safe padding), not accents"
+      }
+    ]
+  }
+}
