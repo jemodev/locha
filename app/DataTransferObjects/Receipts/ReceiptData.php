@@ -27,7 +27,7 @@ final readonly class ReceiptData
     ) {}
 
     /**
-     * @param  array<string, mixed>  $payload
+     * @param  array<mixed>  $payload
      *
      * @throws ReceiptUnreadableException
      */

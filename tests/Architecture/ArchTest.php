@@ -77,6 +77,12 @@ arch('providers are final')
     ->expect('App\Providers')
     ->toBeFinal();
 
+arch('receipt extractors are final, readonly and implement ReceiptExtractor')
+    ->expect('App\Receipts\Extractors')
+    ->toBeFinal()
+    ->toBeReadonly()
+    ->toImplement(App\Receipts\ReceiptExtractor::class);
+
 // Livewire (gated): inerte si livewire/livewire no está instalado.
 if (class_exists(Livewire\Component::class)) {
     arch('livewire components are final and extend Component')
