@@ -18,4 +18,9 @@ final class ExpensePolicy
     {
         return $expense->isOwnedBy($user);
     }
+
+    public function scanReceipt(User $user): bool
+    {
+        return (bool) config('locha.receipts.enabled') && $user->isPremium();
+    }
 }

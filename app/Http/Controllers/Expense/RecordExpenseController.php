@@ -30,6 +30,7 @@ final class RecordExpenseController extends Controller
         $user = $request->user();
 
         return Inertia::render('expenses/record', [
+            'canScanReceipts' => $user->can('scanReceipt', Expense::class),
             'categories' => $this->categories(...),
             'paymentMethods' => $this->paymentMethods(...),
             'lastKnownRate' => function (): ?RateQuoteResource {

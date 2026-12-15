@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -22,6 +23,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $name
  * @property string $email
  * @property Carbon|null $email_verified_at
+ * @property CarbonImmutable|null $premium_ends_at
  * @property string $password
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
@@ -50,6 +52,12 @@ final class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->hasMany(Expense::class);
     }
 
+    public function isPremium(): bool
+    {
+        return $this->premium_ends_at instanceof CarbonImmutable
+            && $this->premium_ends_at->isFuture();
+    }
+
     /**
      * Get the attributes that should be cast.
      *
@@ -59,6 +67,7 @@ final class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     {
         return [
             'email_verified_at' => 'datetime',
+            'premium_ends_at' => 'immutable_datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
         ];

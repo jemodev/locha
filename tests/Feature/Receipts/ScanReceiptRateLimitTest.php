@@ -11,9 +11,13 @@ use App\Receipts\ReceiptExtractor;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Config;
 
+beforeEach(function (): void {
+    Config::set('locha.receipts.enabled', true);
+});
+
 it('returns 429 after reaching the daily scan limit without calling the extractor again', function (): void {
     Config::set('locha.receipts.daily_limit', 2);
-    $user = User::factory()->create();
+    $user = User::factory()->premium()->create();
 
     $calls = 0;
     app()->instance(ReceiptExtractor::class, new class($calls) implements ReceiptExtractor
@@ -57,7 +61,7 @@ it('returns 429 after reaching the daily scan limit without calling the extracto
 
 it('counts unreadable receipt scans toward the daily limit', function (): void {
     Config::set('locha.receipts.daily_limit', 2);
-    $user = User::factory()->create();
+    $user = User::factory()->premium()->create();
 
     $calls = 0;
     app()->instance(ReceiptExtractor::class, new class($calls) implements ReceiptExtractor
@@ -92,8 +96,8 @@ it('counts unreadable receipt scans toward the daily limit', function (): void {
 
 it('applies the daily scan limit independently per user', function (): void {
     Config::set('locha.receipts.daily_limit', 1);
-    $firstUser = User::factory()->create();
-    $secondUser = User::factory()->create();
+    $firstUser = User::factory()->premium()->create();
+    $secondUser = User::factory()->premium()->create();
 
     app()->instance(ReceiptExtractor::class, new class implements ReceiptExtractor
     {
@@ -122,5 +126,41 @@ it('applies the daily scan limit independently per user', function (): void {
 
     $this->actingAs($secondUser)
         ->postJson(route('expenses.receipts.scan'), ['image' => UploadedFile::fake()->image('u2-1.jpg')])
+        ->assertSuccessful();
+});
+
+it('does not consume daily quota for unauthorized non-premium attempts', function (): void {
+    Config::set('locha.receipts.daily_limit', 1);
+    $user = User::factory()->create();
+
+    app()->instance(ReceiptExtractor::class, new class implements ReceiptExtractor
+    {
+        public function extract(ReceiptImageData $image): ReceiptData
+        {
+            return new ReceiptData(
+                total: '25.00',
+                currency: Currency::Usd,
+                spentOn: null,
+                merchant: null,
+                category: null,
+                paymentMethod: null,
+                items: [],
+                lowConfidence: false,
+            );
+        }
+    });
+
+    $this->actingAs($user)
+        ->postJson(route('expenses.receipts.scan'), ['image' => UploadedFile::fake()->image('a1.jpg')])
+        ->assertForbidden();
+
+    $this->actingAs($user)
+        ->postJson(route('expenses.receipts.scan'), ['image' => UploadedFile::fake()->image('a2.jpg')])
+        ->assertForbidden();
+
+    $user->forceFill(['premium_ends_at' => now()->addMonth()])->save();
+
+    $this->actingAs($user->refresh())
+        ->postJson(route('expenses.receipts.scan'), ['image' => UploadedFile::fake()->image('a3.jpg')])
         ->assertSuccessful();
 });

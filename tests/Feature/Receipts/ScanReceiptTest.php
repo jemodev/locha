@@ -17,11 +17,15 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Storage;
 
+beforeEach(function (): void {
+    Config::set('locha.receipts.enabled', true);
+});
+
 it('scans a valid receipt image and returns prefill data without persisting image or expense', function (): void {
     Storage::fake();
     $this->travelTo(CarbonImmutable::parse('2026-12-14 12:00:00', 'America/Caracas'));
 
-    $user = User::factory()->create();
+    $user = User::factory()->premium()->create();
     $mercado = Category::factory()->create(['name' => 'Mercado', 'slug' => 'mercado', 'position' => 1]);
 
     app()->instance(ReceiptExtractor::class, new class implements ReceiptExtractor
@@ -64,7 +68,7 @@ it('scans a valid receipt image and returns prefill data without persisting imag
 
 it('rejects invalid or oversized uploads without calling the extractor', function (Closure $makeFile): void {
     Config::set('locha.receipts.max_kilobytes', 100);
-    $user = User::factory()->create();
+    $user = User::factory()->premium()->create();
 
     $called = false;
     app()->instance(ReceiptExtractor::class, new class($called) implements ReceiptExtractor
@@ -96,7 +100,7 @@ it('rejects invalid or oversized uploads without calling the extractor', functio
 
 it('returns 422 with a generic message when the receipt cannot be read', function (): void {
     Storage::fake();
-    $user = User::factory()->create();
+    $user = User::factory()->premium()->create();
 
     app()->instance(ReceiptExtractor::class, new class implements ReceiptExtractor
     {
@@ -128,7 +132,7 @@ it('redirects guests to login', function (): void {
 });
 
 it('blocks unverified users from scanning receipts', function (): void {
-    $user = User::factory()->unverified()->create();
+    $user = User::factory()->unverified()->premium()->create();
 
     $response = $this->actingAs($user)->post(route('expenses.receipts.scan'), [
         'image' => UploadedFile::fake()->image('factura.jpg'),
@@ -136,3 +140,32 @@ it('blocks unverified users from scanning receipts', function (): void {
 
     $response->assertRedirect(route('verification.notice'));
 });
+
+it('forbids non-premium or expired users without calling the extractor', function (Closure $makeUser, bool $enabled): void {
+    Config::set('locha.receipts.enabled', $enabled);
+    $user = $makeUser();
+
+    $called = false;
+    app()->instance(ReceiptExtractor::class, new class($called) implements ReceiptExtractor
+    {
+        public function __construct(private bool &$called) {}
+
+        public function extract(ReceiptImageData $image): ReceiptData
+        {
+            $this->called = true;
+
+            throw new ReceiptUnreadableException('Should not be called.');
+        }
+    });
+
+    $response = $this->actingAs($user)->postJson(route('expenses.receipts.scan'), [
+        'image' => UploadedFile::fake()->image('factura.jpg'),
+    ]);
+
+    $response->assertForbidden();
+    expect($called)->toBeFalse();
+})->with([
+    'standard user' => [fn (): User => User::factory()->create(), true],
+    'expired premium user' => [fn (): User => User::factory()->premium(CarbonImmutable::now()->subMinute())->create(), true],
+    'premium user when feature disabled' => [fn (): User => User::factory()->premium()->create(), false],
+]);

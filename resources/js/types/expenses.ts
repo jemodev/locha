@@ -18,6 +18,7 @@ export type PaymentMethodOption = {
 };
 
 export type RecordExpenseProps = {
+    canScanReceipts: boolean;
     categories: { data: Category[] };
     paymentMethods: PaymentMethodOption[];
     todayRate: { data: RateQuote } | null;

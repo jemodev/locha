@@ -26,6 +26,7 @@ import { record, store } from '@/routes/expenses';
 import type { RecordExpenseProps, ScannedReceipt } from '@/types/expenses';
 
 export default function Record({
+    canScanReceipts,
     categories,
     paymentMethods,
     todayRate,
@@ -242,19 +243,23 @@ export default function Record({
                         />
                     )}
 
-                    <ScanReceiptButton
-                        onScanned={handleReceiptScanned}
-                        onBusyChange={setScanningReceipt}
-                        disabled={processing}
-                    />
+                    {canScanReceipts && (
+                        <>
+                            <ScanReceiptButton
+                                onScanned={handleReceiptScanned}
+                                onBusyChange={setScanningReceipt}
+                                disabled={processing}
+                            />
 
-                    {lowConfidenceWarning && (
-                        <Alert data-test="low-confidence-alert">
-                            <AlertTriangleIcon />
-                            <AlertDescription>
-                                Revisa los datos con cuidado
-                            </AlertDescription>
-                        </Alert>
+                            {lowConfidenceWarning && (
+                                <Alert data-test="low-confidence-alert">
+                                    <AlertTriangleIcon />
+                                    <AlertDescription>
+                                        Revisa los datos con cuidado
+                                    </AlertDescription>
+                                </Alert>
+                            )}
+                        </>
                     )}
 
                     <form

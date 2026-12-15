@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Models\Expense;
 use App\Receipts\Extractors\GeminiReceiptExtractor;
 use App\Receipts\Extractors\OpenAiReceiptExtractor;
 use App\Receipts\ReceiptExtractor;
@@ -57,8 +58,14 @@ final class AppServiceProvider extends ServiceProvider
     {
         // shortcut: rolling 24h window, not calendar day; rejected uploads also consume quota.
         RateLimiter::for('receipt-scans', function (Request $request): Limit {
+            $user = $request->user();
+
+            if ($user === null || !$user->can('scanReceipt', Expense::class)) {
+                return Limit::none();
+            }
+
             $dailyLimit = (int) $this->app->make(Repository::class)->get('locha.receipts.daily_limit');
-            $userId = $request->user()?->getAuthIdentifier();
+            $userId = $user->getAuthIdentifier();
             $key = is_scalar($userId) ? (string) $userId : (string) $request->ip();
 
             return Limit::perDay($dailyLimit)

@@ -15,7 +15,12 @@ use App\Models\User;
 use App\Receipts\ReceiptExtractor;
 use Carbon\CarbonImmutable;
 use Database\Seeders\CategorySeeder;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
+
+beforeEach(function (): void {
+    Config::set('locha.receipts.enabled', true);
+});
 
 it('prefills the record form from a scanned receipt and saves only when submitted', function (): void {
     $this->seed(CategorySeeder::class);
@@ -23,7 +28,7 @@ it('prefills the record form from a scanned receipt and saves only when submitte
     ExchangeRate::factory()->bcv()->create(['date' => $today, 'rate' => '36.5000']);
     Http::fake();
 
-    $user = User::factory()->create();
+    $user = User::factory()->premium()->create();
     $mercado = Category::query()->where('name', 'Mercado')->firstOrFail();
 
     app()->instance(ReceiptExtractor::class, new readonly class($today) implements ReceiptExtractor
@@ -101,7 +106,7 @@ it('shows the low confidence warning until the expense is saved', function (): v
         }
     });
 
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(User::factory()->premium()->create());
 
     $page = visit('/');
 
@@ -126,7 +131,7 @@ it('shows an error toast and keeps existing form values when reading fails', fun
         }
     });
 
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(User::factory()->premium()->create());
 
     $page = visit('/');
 
@@ -144,7 +149,7 @@ it('disables the scan receipt button when offline', function (): void {
     ExchangeRate::factory()->bcv()->create(['date' => now()->toDateString(), 'rate' => '36.5000']);
     Http::fake();
 
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(User::factory()->premium()->create());
 
     $page = visit('/');
     $page->assertSee('Totales del mes por renglón')
@@ -153,5 +158,18 @@ it('disables the scan receipt button when offline', function (): void {
     $page->offline();
 
     $page->assertDisabled('[data-test="scan-receipt-button"]')
+        ->assertNoJavascriptErrors();
+});
+
+it('hides the scan receipt button for non-premium users', function (): void {
+    $this->seed(CategorySeeder::class);
+    ExchangeRate::factory()->bcv()->create(['date' => now()->toDateString(), 'rate' => '36.5000']);
+    Http::fake();
+
+    $this->actingAs(User::factory()->create());
+
+    $page = visit('/');
+    $page->assertSee('Totales del mes por renglón')
+        ->assertMissing('[data-test="scan-receipt-button"]')
         ->assertNoJavascriptErrors();
 });
