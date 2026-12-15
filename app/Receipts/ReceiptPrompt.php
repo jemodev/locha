@@ -99,4 +99,79 @@ final readonly class ReceiptPrompt
             ],
         ];
     }
+
+    /**
+     * Standard JSON Schema (strict mode) for OpenAI-compatible endpoints.
+     *
+     * @return array<string, mixed>
+     */
+    public function jsonSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => [
+                'total',
+                'currency',
+                'spent_on',
+                'merchant',
+                'category',
+                'payment_method',
+                'items',
+                'confidence',
+            ],
+            'properties' => [
+                'total' => [
+                    'type' => ['number', 'null'],
+                ],
+                'currency' => [
+                    'type' => ['string', 'null'],
+                    'enum' => [
+                        ...array_map(
+                            static fn (Currency $currency): string => $currency->value,
+                            Currency::cases(),
+                        ),
+                        null,
+                    ],
+                ],
+                'spent_on' => [
+                    'type' => ['string', 'null'],
+                ],
+                'merchant' => [
+                    'type' => ['string', 'null'],
+                ],
+                'category' => [
+                    'type' => ['string', 'null'],
+                ],
+                'payment_method' => [
+                    'type' => ['string', 'null'],
+                    'enum' => [
+                        ...array_map(
+                            static fn (PaymentMethod $method): string => $method->value,
+                            PaymentMethod::cases(),
+                        ),
+                        null,
+                    ],
+                ],
+                'items' => [
+                    'type' => 'array',
+                    'items' => [
+                        'type' => 'object',
+                        'additionalProperties' => false,
+                        'required' => ['description', 'amount'],
+                        'properties' => [
+                            'description' => ['type' => 'string'],
+                            'amount' => [
+                                'type' => ['number', 'null'],
+                            ],
+                        ],
+                    ],
+                ],
+                'confidence' => [
+                    'type' => 'string',
+                    'enum' => ['high', 'low'],
+                ],
+            ],
+        ];
+    }
 }

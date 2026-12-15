@@ -57,4 +57,12 @@ return [
         'connect_timeout' => (int) env('GEMINI_CONNECT_TIMEOUT', 5),
     ],
 
+    'openai' => [
+        'key' => env('OPENAI_API_KEY'),
+        'model' => env('OPENAI_MODEL', 'gpt-4.1-nano'),
+        'url' => env('OPENAI_URL', 'https://api.openai.com/v1'),
+        'timeout' => (int) env('OPENAI_TIMEOUT', 20),
+        'connect_timeout' => (int) env('OPENAI_CONNECT_TIMEOUT', 5),
+    ],
+
 ];

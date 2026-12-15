@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Receipts\Extractors\GeminiReceiptExtractor;
+use App\Receipts\Extractors\OpenAiReceiptExtractor;
 use App\Receipts\ReceiptExtractor;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -31,6 +32,7 @@ final class AppServiceProvider extends ServiceProvider
 
             return match ($provider) {
                 'gemini' => $app->make(GeminiReceiptExtractor::class),
+                'openai' => $app->make(OpenAiReceiptExtractor::class),
                 default => throw new InvalidArgumentException(sprintf(
                     'Unsupported receipt extractor provider [%s].',
                     is_scalar($provider) ? (string) $provider : get_debug_type($provider),
