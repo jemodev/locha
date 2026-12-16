@@ -33,6 +33,7 @@
         <server name="DB_DATABASE" value=":memory:"/>
         <server name="DB_URL" value=""/>
         <server name="INERTIA_SSR_ENABLED" value="false"/>
+        <server name="LOG_CHANNEL" value="null"/>
         <server name="MAIL_MAILER" value="array"/>
         <server name="QUEUE_CONNECTION" value="sync"/>
         <server name="SESSION_DRIVER" value="array"/>
