@@ -1,11 +1,14 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/react-starter-kit",
+    "name": "jemodev/locha",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "Cuaderno de gastos personal en Bolívares (Bs) y Dólares (USD).",
     "keywords": [
         "laravel",
-        "framework"
+        "inertia",
+        "react",
+        "expenses",
+        "pwa"
     ],
     "license": "MIT",
     "require": {

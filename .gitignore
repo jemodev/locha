@@ -34,10 +34,12 @@ yarn-error.log
 /.atl
 /.claude/*
 !/.claude/.sdd/
+/.codegraph
 /.codex
 /.cursor
 /.factory
 /.grok
+/.impeccable
 /.junie
 /.kiro
 /.pi
