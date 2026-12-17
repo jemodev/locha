@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Exceptions\Rates\RateUnavailableException;
+use App\Exceptions\Receipts\ReceiptImageStorageException;
 use App\Exceptions\Receipts\ReceiptUnreadableException;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -38,6 +39,13 @@ return Application::configure(basePath: dirname(__DIR__))
             RateUnavailableException::class,
             fn (): ValidationException => ValidationException::withMessages([
                 'exchange_rate' => 'No hay tasa disponible para esa fecha. Usa la última tasa conocida o escribe una tasa manual.',
+            ]),
+        );
+
+        $exceptions->map(
+            ReceiptImageStorageException::class,
+            fn (): ValidationException => ValidationException::withMessages([
+                'receipt_image' => 'No pudimos guardar la imagen de la factura. Inténtalo de nuevo.',
             ]),
         );
 

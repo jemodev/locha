@@ -7,6 +7,7 @@ namespace App\Http\Requests\Receipts;
 use App\DataTransferObjects\Receipts\ScanReceiptData;
 use App\Exceptions\Receipts\ReceiptUnreadableException;
 use App\Http\Requests\Concerns\ValidatesAndTransforms;
+use App\Http\Requests\Receipts\Concerns\ValidatesReceiptFields;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
@@ -15,6 +16,7 @@ use LogicException;
 final class ScanReceiptRequest extends FormRequest
 {
     use ValidatesAndTransforms;
+    use ValidatesReceiptFields;
 
     /**
      * Get the validation rules that apply to the request.
@@ -23,10 +25,8 @@ final class ScanReceiptRequest extends FormRequest
      */
     public function rules(): array
     {
-        $maxKilobytes = (int) config('locha.receipts.max_kilobytes');
-
         return [
-            'image' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:'.$maxKilobytes],
+            'image' => $this->receiptImageRules(),
         ];
     }
 

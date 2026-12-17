@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Expense\Concerns;
 
+use App\DataTransferObjects\Expense\CreateExpenseData;
 use App\Enums\Currency;
 use App\Enums\PaymentMethod;
 use App\Enums\RateMode;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Facades\Date;
@@ -84,5 +86,24 @@ trait ValidatesExpenseFields
         $spentOn = $this->validatedString('spent_on');
 
         return $spentOn !== null ? Date::parse($spentOn)->toImmutable() : now()->toImmutable();
+    }
+
+    protected function createExpenseData(): CreateExpenseData
+    {
+        /** @var User $user */
+        $user = $this->user();
+
+        return new CreateExpenseData(
+            userId: $user->id,
+            clientUuid: (string) $this->validated('client_uuid'),
+            amount: $this->decimalAmount(),
+            currency: Currency::from((string) $this->validated('currency')),
+            categoryId: (int) $this->validated('category_id'),
+            paymentMethod: PaymentMethod::from((string) $this->validated('payment_method')),
+            spentOn: $this->spentOnDate(),
+            notes: $this->validatedString('notes'),
+            rateMode: RateMode::from((string) $this->validated('rate_mode')),
+            manualRate: $this->decimalManualRate(),
+        );
     }
 }

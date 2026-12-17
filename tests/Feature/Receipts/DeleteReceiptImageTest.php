@@ -167,6 +167,7 @@ it('keeps pending deletion recoverable on R2 failure and refuses completion unti
     $factory->shouldReceive('disk')->with('receipts')->andReturn($disk);
 
     $action = new DeletePendingReceiptImageAction(
+        resolve(Illuminate\Database\DatabaseManager::class),
         new ReceiptImageService($factory),
         resolve(LoggerInterface::class),
     );
