@@ -11,6 +11,7 @@ use App\Exceptions\Receipts\ReceiptUnreadableException;
 use App\Models\Category;
 use App\Models\ExchangeRate;
 use App\Models\Expense;
+use App\Models\PendingReceiptImageDeletion;
 use App\Models\Receipt;
 use App\Models\ReceiptItem;
 use App\Models\User;
@@ -231,7 +232,11 @@ it('shows an error toast and keeps existing form values when reading fails', fun
         ->assertValue('input[name="amount"]', '99.00')
         ->assertNoJavascriptErrors();
 
-    expect(Expense::query()->count())->toBe(0);
+    expect(Expense::query()->count())->toBe(0)
+        ->and(Receipt::query()->count())->toBe(0)
+        ->and(ReceiptItem::query()->count())->toBe(0)
+        ->and(PendingReceiptImageDeletion::query()->count())->toBe(0)
+        ->and(Storage::disk('receipts')->allFiles())->toBeEmpty();
 });
 
 it('disables the scan receipt button when offline', function (): void {
