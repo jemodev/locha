@@ -12,7 +12,7 @@ import type { ScannedReceipt } from '@/types/expenses';
 const FALLBACK_ERROR = 'No pudimos leer la factura. Anótala a mano.';
 
 type Props = {
-    onScanned: (receipt: ScannedReceipt) => void;
+    onScanned: (receipt: ScannedReceipt, imageFile: File) => void;
     onBusyChange?: (busy: boolean) => void;
     disabled?: boolean;
 };
@@ -87,7 +87,7 @@ export default function ScanReceiptButton({
         void http
             .post(scan.url(), {
                 onSuccess: (response) => {
-                    onScanned(response.data);
+                    onScanned(response.data, compressedFile);
                 },
                 onError: (errors) => {
                     toast.error(errors.image ?? FALLBACK_ERROR);
@@ -141,8 +141,8 @@ export default function ScanReceiptButton({
                 data-test="scan-receipt-privacy"
                 className="text-xs text-muted-foreground"
             >
-                La foto se envía a un proveedor de IA externo para leerla y no
-                se guarda.
+                La foto se envía a un proveedor de IA para leerla y se conserva
+                de forma privada al guardar el gasto.
             </p>
         </div>
     );

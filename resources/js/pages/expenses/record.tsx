@@ -8,6 +8,7 @@ import ExpenseFields from '@/components/expenses/expense-fields';
 import ExpensesTable from '@/components/expenses/expenses-table';
 import NoRateNotice from '@/components/expenses/no-rate-notice';
 import OfflineBanner from '@/components/expenses/offline-banner';
+import { ReceiptItemsEditor } from '@/components/expenses/receipt-items-editor';
 import ScanReceiptButton from '@/components/expenses/scan-receipt-button';
 import InputError from '@/components/input-error';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -21,9 +22,17 @@ import {
     formatVeRate,
     rateSourceLabels,
 } from '@/lib/money';
+import {
+    toEditableReceiptItems,
+    toReceiptItemPayloads,
+} from '@/lib/receipt-totals';
 import { uuid } from '@/lib/utils';
 import { record, store } from '@/routes/expenses';
-import type { RecordExpenseProps, ScannedReceipt } from '@/types/expenses';
+import type {
+    EditableReceiptItem,
+    RecordExpenseProps,
+    ScannedReceipt,
+} from '@/types/expenses';
 
 export default function Record({
     canScanReceipts,
@@ -39,6 +48,9 @@ export default function Record({
     const [loadingRate, setLoadingRate] = useState(false);
     const [scanningReceipt, setScanningReceipt] = useState(false);
     const [lowConfidenceWarning, setLowConfidenceWarning] = useState(false);
+    const [receiptImageFile, setReceiptImageFile] = useState<File | null>(null);
+    const [receiptItems, setReceiptItems] = useState<EditableReceiptItem[]>([]);
+    const hasReceiptDraft = receiptImageFile !== null;
     const {
         online,
         items: pendingItems,
@@ -63,6 +75,7 @@ export default function Record({
         reset,
         setError,
         clearErrors,
+        transform,
     } = useForm({
         client_uuid: uuid(),
         amount: '',
@@ -116,8 +129,16 @@ export default function Record({
         }
     }
 
-    function handleReceiptScanned(receipt: ScannedReceipt): void {
+    function handleReceiptScanned(
+        receipt: ScannedReceipt,
+        imageFile: File,
+    ): void {
         clearErrors();
+
+        if (receiptImageFile !== null) {
+            setData('client_uuid', uuid());
+        }
+
         setData('amount', receipt.amount);
         setData('currency', receipt.currency);
         setData('category_id', receipt.category_id);
@@ -125,6 +146,18 @@ export default function Record({
         setData('notes', receipt.notes ?? '');
         onDateChange(receipt.spent_on);
         setLowConfidenceWarning(receipt.low_confidence);
+        setReceiptImageFile(imageFile);
+        setReceiptItems(toEditableReceiptItems(receipt.items));
+    }
+
+    function handleCancelReceiptDraft(): void {
+        reset();
+        clearErrors();
+        setData('client_uuid', uuid());
+        setData('spent_on', localToday());
+        setReceiptImageFile(null);
+        setReceiptItems([]);
+        setLowConfidenceWarning(false);
     }
 
     async function enqueueCurrentExpense(): Promise<void> {
@@ -179,19 +212,46 @@ export default function Record({
         event.preventDefault();
 
         if (!online) {
+            if (hasReceiptDraft) {
+                toast.error(
+                    'Necesitas conexión para guardar una factura con foto.',
+                );
+                return;
+            }
+
             void enqueueCurrentExpense();
             return;
         }
 
+        if (hasReceiptDraft) {
+            transform((formData) => ({
+                ...formData,
+                receipt_image: receiptImageFile,
+                receipt_items: toReceiptItemPayloads(receiptItems),
+            }));
+        } else {
+            transform((formData) => formData);
+        }
+
         post(store.url(), {
+            forceFormData: hasReceiptDraft,
             preserveScroll: true,
             onSuccess: () => {
                 reset();
                 setData('client_uuid', uuid());
                 setData('spent_on', localToday());
+                setReceiptImageFile(null);
+                setReceiptItems([]);
                 setLowConfidenceWarning(false);
             },
             onNetworkError: () => {
+                if (hasReceiptDraft) {
+                    toast.error(
+                        'No pudimos guardar el gasto con factura. Revisa tu conexión e inténtalo de nuevo.',
+                    );
+                    return false;
+                }
+
                 void enqueueCurrentExpense();
                 return false;
             },
@@ -360,6 +420,50 @@ export default function Record({
                             onNotesChange={(value) => setData('notes', value)}
                         />
 
+                        {hasReceiptDraft && (
+                            <div className="flex flex-col gap-3 border-t border-hairline px-5 pt-4">
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="text-xs font-medium text-muted-foreground">
+                                        Comprobante listo para guardar
+                                    </span>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        disabled={processing}
+                                        onClick={handleCancelReceiptDraft}
+                                        data-test="cancel-receipt-draft"
+                                    >
+                                        Descartar factura
+                                    </Button>
+                                </div>
+                                <InputError
+                                    message={
+                                        (
+                                            errors as Record<
+                                                string,
+                                                string | undefined
+                                            >
+                                        ).receipt_image
+                                    }
+                                />
+                                <ReceiptItemsEditor
+                                    items={receiptItems}
+                                    currency={data.currency}
+                                    expenseAmount={data.amount}
+                                    errors={
+                                        errors as Record<
+                                            string,
+                                            string | undefined
+                                        >
+                                    }
+                                    errorPrefix="receipt_items"
+                                    disabled={processing}
+                                    onChange={setReceiptItems}
+                                />
+                            </div>
+                        )}
+
                         {(missingRate || missingManualRate) && (
                             <p className="px-5 text-sm text-muted-foreground">
                                 Elige una tasa para continuar.
@@ -375,7 +479,8 @@ export default function Record({
                                     scanningReceipt ||
                                     loadingRate ||
                                     missingRate ||
-                                    missingManualRate
+                                    missingManualRate ||
+                                    (!online && hasReceiptDraft)
                                 }
                                 className="h-12 min-w-0 flex-1 rounded-xl bg-primary text-xl leading-tight font-bold whitespace-normal text-primary-foreground motion-safe:active:scale-[0.98] lg:h-12 lg:text-base"
                             >
@@ -387,6 +492,8 @@ export default function Record({
                                     <span className="lg:after:content-['_·_Enter']">
                                         Guardar gasto
                                     </span>
+                                ) : hasReceiptDraft ? (
+                                    'Guardar gasto · Requiere conexión'
                                 ) : (
                                     'Guardar en el teléfono'
                                 )}
