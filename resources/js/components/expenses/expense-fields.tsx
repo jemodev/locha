@@ -2,6 +2,7 @@ import { CheckIcon, PencilIcon } from 'lucide-react';
 import InputError from '@/components/input-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { categoryColor } from '@/lib/category-colors';
 import { formatVeAmount } from '@/lib/money';
 import { cn } from '@/lib/utils';
@@ -383,9 +384,10 @@ export default function ExpenseFields({
                         aria-hidden="true"
                     />
                 )}
-                <Input
+                <Textarea
                     id="notes"
                     name="notes"
+                    rows={1}
                     maxLength={500}
                     placeholder={
                         recordAppearance
@@ -393,9 +395,9 @@ export default function ExpenseFields({
                             : 'Ej. mercado, gasolina…'
                     }
                     className={cn(
-                        'h-12 rounded-xl bg-card px-3.5 text-base shadow-none',
+                        'min-h-12 resize-none rounded-xl bg-card px-3.5 py-3 text-base shadow-none',
                         desktopDate &&
-                            'lg:h-11 lg:rounded-[10px] lg:px-3 lg:text-sm',
+                            'lg:min-h-11 lg:rounded-[10px] lg:px-3 lg:py-2.5 lg:text-sm',
                         recordAppearance && 'rounded-lg pl-11 lg:pl-11',
                     )}
                     value={notes}
