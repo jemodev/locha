@@ -103,6 +103,23 @@ export type ScannedReceiptItem = {
     line_total: string | null;
 };
 
+export type EditableReceiptItem = {
+    localId: string;
+    description: string;
+    quantity: string;
+    unit_price: string;
+    discount: string;
+    line_total: string;
+};
+
+export type ReceiptItemPayload = {
+    description: string;
+    quantity: string;
+    unit_price: string;
+    discount: string | null;
+    line_total: string;
+};
+
 export type ScannedReceipt = {
     amount: string;
     currency: 'VES' | 'USD';
