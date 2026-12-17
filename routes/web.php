@@ -10,6 +10,7 @@ use App\Http\Controllers\Expense\StoreExpenseController;
 use App\Http\Controllers\Expense\SyncExpenseController;
 use App\Http\Controllers\Receipts\ScanReceiptController;
 use App\Http\Controllers\Receipts\ShowReceiptImageController;
+use App\Http\Controllers\Receipts\UpdateReceiptItemsController;
 use App\Models\Expense;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\RegisteredUserController;
@@ -37,6 +38,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/expenses/csv', ExportExpensesController::class)->name('expenses.export');
     Route::get('/expenses/{expense}/edit', [ExpenseController::class, 'edit'])->can('update', 'expense')->name('expenses.edit');
     Route::get('/expenses/{expense}/receipt/image', ShowReceiptImageController::class)->can('update', 'expense')->name('expenses.receipt.image');
+    Route::put('/expenses/{expense}/receipt/items', UpdateReceiptItemsController::class)->name('expenses.receipt.items.update');
     Route::put('/expenses/{expense}', [ExpenseController::class, 'update'])->name('expenses.update');
     Route::delete('/expenses/{expense}', [ExpenseController::class, 'destroy'])->can('delete', 'expense')->name('expenses.destroy');
     Route::get('/month', MonthSummaryController::class)->name('expenses.month');

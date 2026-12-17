@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Actions\Receipts;
 
 use App\Actions\Expense\CreateExpenseAction;
-use App\DataTransferObjects\Receipts\ConfirmedReceiptItemData;
 use App\DataTransferObjects\Receipts\ConfirmReceiptExpenseData;
 use App\Exceptions\Receipts\ReceiptImageStorageException;
 use App\Jobs\Receipts\DeleteReceiptImageJob;
@@ -26,6 +25,7 @@ final readonly class ConfirmReceiptExpenseAction
         private DatabaseManager $db,
         private ReceiptImageService $receiptImages,
         private CreateExpenseAction $createExpense,
+        private SyncReceiptItemsAction $syncReceiptItems,
         private Dispatcher $dispatcher,
         private LoggerInterface $logger,
     ) {}
@@ -77,20 +77,7 @@ final readonly class ConfirmReceiptExpenseAction
                     'image_key' => $imageKey,
                 ]);
 
-                if ($data->items !== []) {
-                    $receipt->items()->createMany(array_map(
-                        static fn (ConfirmedReceiptItemData $item, int $position): array => [
-                            'position' => $position,
-                            'description' => $item->description,
-                            'quantity' => $item->quantity,
-                            'unit_price' => $item->unitPrice,
-                            'discount' => $item->discount,
-                            'line_total' => $item->lineTotal,
-                        ],
-                        $data->items,
-                        array_keys($data->items),
-                    ));
-                }
+                ($this->syncReceiptItems)($receipt, $data->items);
 
                 $lockedReservation->delete();
 
