@@ -28,6 +28,22 @@ export type RecordExpenseProps = {
     recentExpenses?: { data: Expense[] };
 };
 
+export type ReceiptItem = {
+    id: number;
+    position: number;
+    description: string;
+    quantity: string;
+    unit_price: string;
+    discount: string | null;
+    line_total: string;
+};
+
+export type ExpenseReceipt = {
+    id: number;
+    image_url: string;
+    items: ReceiptItem[];
+};
+
 export type Expense = {
     id: number;
     amount: string;
@@ -41,6 +57,7 @@ export type Expense = {
     payment_method_label: string;
     paid_in_usd: boolean;
     category: Category;
+    receipt?: ExpenseReceipt | null;
 };
 
 export type DayRate = {

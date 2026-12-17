@@ -52,7 +52,7 @@ final class ExpenseController extends Controller
     public function edit(Request $request, Expense $expense, ResolveTodayExchangeRateAction $resolveTodayRate): Response
     {
         return Inertia::render('expenses/edit', [
-            'expense' => new ExpenseResource($expense->load('category')),
+            'expense' => new ExpenseResource($expense->load(['category', 'receipt.items'])),
             'categories' => $this->categories(...),
             'paymentMethods' => $this->paymentMethods(...),
             'proposedRate' => Inertia::optional(fn (): ?RateQuoteResource => $this->proposedRate($request, $resolveTodayRate)),

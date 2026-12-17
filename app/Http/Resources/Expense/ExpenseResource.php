@@ -6,7 +6,9 @@ namespace App\Http\Resources\Expense;
 
 use App\Enums\Currency;
 use App\Http\Resources\Category\CategoryResource;
+use App\Http\Resources\Receipts\ReceiptResource;
 use App\Models\Expense;
+use App\Models\Receipt;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -33,6 +35,12 @@ final class ExpenseResource extends JsonResource
             'payment_method_label' => $this->payment_method->label(),
             'paid_in_usd' => $this->currency === Currency::Usd,
             'category' => new CategoryResource($this->whenLoaded('category')),
+            'receipt' => $this->whenLoaded(
+                'receipt',
+                fn (): ?ReceiptResource => $this->receipt instanceof Receipt
+                    ? new ReceiptResource($this->receipt)
+                    : null,
+            ),
         ];
     }
 }

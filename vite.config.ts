@@ -83,6 +83,13 @@ export default defineConfig({
                 },
                 runtimeCaching: [
                     {
+                        urlPattern: ({ url }) =>
+                            /^\/expenses\/\d+\/receipt\/image$/.test(
+                                url.pathname,
+                            ),
+                        handler: 'NetworkOnly',
+                    },
+                    {
                         urlPattern: ({ request, url }) =>
                             request.mode === 'navigate' && url.pathname === '/',
                         handler: 'NetworkFirst',
