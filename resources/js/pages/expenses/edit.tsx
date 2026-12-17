@@ -9,6 +9,7 @@ import { useState, type FormEvent } from 'react';
 import DateRateSheet from '@/components/expenses/date-rate-sheet';
 import ExpenseFields from '@/components/expenses/expense-fields';
 import NoRateNotice from '@/components/expenses/no-rate-notice';
+import { ReceiptDetailsSection } from '@/components/expenses/receipt-details-section';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -294,6 +295,17 @@ export default function Edit({
                         </Dialog>
                     </div>
                 </form>
+
+                {expense.data.receipt !== null &&
+                    expense.data.receipt !== undefined && (
+                        <ReceiptDetailsSection
+                            expenseId={expense.data.id}
+                            expenseAmount={expense.data.amount}
+                            currency={expense.data.currency}
+                            receipt={expense.data.receipt}
+                            online={online}
+                        />
+                    )}
             </div>
         </>
     );
