@@ -78,6 +78,14 @@ export type EditExpenseProps = {
     proposedRate?: { data: RateQuote } | null;
 };
 
+export type ScannedReceiptItem = {
+    description: string;
+    quantity: string | null;
+    unit_price: string | null;
+    discount: string | null;
+    line_total: string | null;
+};
+
 export type ScannedReceipt = {
     amount: string;
     currency: 'VES' | 'USD';
@@ -85,5 +93,6 @@ export type ScannedReceipt = {
     category_id: number | null;
     payment_method: string | null;
     notes: string | null;
+    items: ScannedReceiptItem[];
     low_confidence: boolean;
 };

@@ -51,8 +51,8 @@ it('normalizes a valid extraction into prefill data without creating an expense'
         category: 'óptica',
         paymentMethod: PaymentMethod::MobilePayment,
         items: [
-            new ReceiptItemData('Harina PAN', '120.50'),
-            new ReceiptItemData('Queso blanco', '350.00'),
+            new ReceiptItemData('Harina PAN', '2', '5.00', '1.00', '9.00'),
+            new ReceiptItemData('Queso blanco', '1', '3.00', null, '3.00'),
         ],
         lowConfidence: false,
     ), $capturedImage);
@@ -67,6 +67,10 @@ it('normalizes a valid extraction into prefill data without creating an expense'
         ->and($result->categoryId)->toBe($optica->id)
         ->and($result->paymentMethod)->toBe(PaymentMethod::MobilePayment)
         ->and($result->notes)->toBe('Automercados Plaza — Harina PAN, Queso blanco')
+        ->and($result->items)->toEqual([
+            new ReceiptItemData('Harina PAN', '2', '5.00', '1.00', '9.00'),
+            new ReceiptItemData('Queso blanco', '1', '3.00', null, '3.00'),
+        ])
         ->and($result->lowConfidence)->toBeFalse()
         ->and(Expense::query()->count())->toBe(0);
 });
@@ -117,7 +121,12 @@ it('defaults null or future dates to today in America/Caracas', function (?strin
 
 it('builds notes from items only when merchant is absent and truncates long notes to 500 characters', function (): void {
     $manyItems = array_map(
-        static fn (int $index): ReceiptItemData => new ReceiptItemData("Producto número {$index} con descripción larga", '10.00'),
+        static fn (int $index): ReceiptItemData => new ReceiptItemData(
+            description: "Producto número {$index} con descripción larga",
+            quantity: '1',
+            unitPrice: '10.00',
+            lineTotal: '10.00',
+        ),
         range(1, 30),
     );
 

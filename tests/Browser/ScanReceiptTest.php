@@ -45,8 +45,8 @@ it('prefills the record form from a scanned receipt and saves only when submitte
                 category: 'Mercado',
                 paymentMethod: PaymentMethod::MobilePayment,
                 items: [
-                    new ReceiptItemData('Harina PAN', '120.00'),
-                    new ReceiptItemData('Queso', '245.00'),
+                    new ReceiptItemData('Harina PAN', '1', '120.00', null, '120.00'),
+                    new ReceiptItemData('Queso', '1', '245.00', null, '245.00'),
                 ],
                 lowConfidence: false,
             );

@@ -10,6 +10,8 @@ use App\Enums\PaymentMethod;
 use App\Exceptions\Receipts\ReceiptUnreadableException;
 use App\Models\Category;
 use App\Models\Expense;
+use App\Models\Receipt;
+use App\Models\ReceiptItem;
 use App\Models\User;
 use App\Receipts\ReceiptExtractor;
 use Carbon\CarbonImmutable;
@@ -33,13 +35,16 @@ it('scans a valid receipt image and returns prefill data without persisting imag
         public function extract(ReceiptImageData $image): ReceiptData
         {
             return new ReceiptData(
-                total: '450.25',
-                currency: Currency::Ves,
+                total: '12.00',
+                currency: Currency::Usd,
                 spentOn: CarbonImmutable::parse('2026-12-12', 'America/Caracas'),
                 merchant: 'Central Madeirense',
                 category: 'Mercado',
                 paymentMethod: PaymentMethod::Card,
-                items: [new ReceiptItemData('Leche', '150.25')],
+                items: [
+                    new ReceiptItemData('Leche', '2', '5.00', '1.00', '9.00'),
+                    new ReceiptItemData('Pan', '1', '3.00', null, '3.00'),
+                ],
                 lowConfidence: true,
             );
         }
@@ -52,18 +57,36 @@ it('scans a valid receipt image and returns prefill data without persisting imag
     $response->assertSuccessful()
         ->assertExactJson([
             'data' => [
-                'amount' => '450.25',
-                'currency' => 'VES',
+                'amount' => '12.00',
+                'currency' => 'USD',
                 'spent_on' => '2026-12-12',
                 'category_id' => $mercado->id,
                 'payment_method' => 'card',
-                'notes' => 'Central Madeirense — Leche',
+                'notes' => 'Central Madeirense — Leche, Pan',
+                'items' => [
+                    [
+                        'description' => 'Leche',
+                        'quantity' => '2',
+                        'unit_price' => '5.00',
+                        'discount' => '1.00',
+                        'line_total' => '9.00',
+                    ],
+                    [
+                        'description' => 'Pan',
+                        'quantity' => '1',
+                        'unit_price' => '3.00',
+                        'discount' => null,
+                        'line_total' => '3.00',
+                    ],
+                ],
                 'low_confidence' => true,
             ],
         ]);
 
     expect(Storage::allFiles())->toBeEmpty()
-        ->and(Expense::query()->count())->toBe(0);
+        ->and(Expense::query()->count())->toBe(0)
+        ->and(Receipt::query()->count())->toBe(0)
+        ->and(ReceiptItem::query()->count())->toBe(0);
 });
 
 it('rejects invalid or oversized uploads without calling the extractor', function (Closure $makeFile): void {
@@ -120,7 +143,9 @@ it('returns 422 with a generic message when the receipt cannot be read', functio
         ]);
 
     expect(Storage::allFiles())->toBeEmpty()
-        ->and(Expense::query()->count())->toBe(0);
+        ->and(Expense::query()->count())->toBe(0)
+        ->and(Receipt::query()->count())->toBe(0)
+        ->and(ReceiptItem::query()->count())->toBe(0);
 });
 
 it('redirects guests to login', function (): void {

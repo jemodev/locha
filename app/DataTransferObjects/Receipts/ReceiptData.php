@@ -55,9 +55,9 @@ final readonly class ReceiptData
      */
     private static function parseTotal(mixed $value): string
     {
-        $numeric = self::parseNumericString($value);
+        $numeric = self::parseDecimalString($value, maxDecimals: 2, requirePositive: true);
 
-        if ($numeric === null || (float) $numeric <= 0.0) {
+        if ($numeric === null) {
             throw new ReceiptUnreadableException('Missing or invalid receipt total.');
         }
 
@@ -143,7 +143,10 @@ final readonly class ReceiptData
 
             $items[] = new ReceiptItemData(
                 description: $description,
-                amount: self::parseNumericString($item['amount'] ?? null),
+                quantity: self::parseDecimalString($item['quantity'] ?? null, maxDecimals: 3, requirePositive: true),
+                unitPrice: self::parseDecimalString($item['unit_price'] ?? null, maxDecimals: 2),
+                discount: self::parseDecimalString($item['discount'] ?? null, maxDecimals: 2),
+                lineTotal: self::parseDecimalString($item['line_total'] ?? null, maxDecimals: 2),
             );
         }
 
@@ -153,18 +156,32 @@ final readonly class ReceiptData
     /**
      * @return numeric-string|null
      */
-    private static function parseNumericString(mixed $value): ?string
+    private static function parseDecimalString(mixed $value, int $maxDecimals, bool $requirePositive = false): ?string
     {
         if (is_int($value)) {
-            return $value >= 0 ? (string) $value : null;
+            $valid = $requirePositive ? $value > 0 : $value >= 0;
+
+            return $valid ? (string) $value : null;
         }
 
         if (is_float($value)) {
-            if (!is_finite($value) || $value < 0.0) {
+            $valid = is_finite($value) && ($requirePositive ? $value > 0.0 : $value >= 0.0);
+
+            if (!$valid) {
                 return null;
             }
 
-            return number_format($value, 2, '.', '');
+            $formatted = number_format($value, $maxDecimals, '.', '');
+
+            if ($maxDecimals > 2) {
+                $formatted = rtrim(rtrim($formatted, '0'), '.');
+            }
+
+            if (!is_numeric($formatted) || ($requirePositive && (float) $formatted <= 0.0)) {
+                return null;
+            }
+
+            return $formatted;
         }
 
         if (!is_string($value)) {
@@ -172,8 +189,13 @@ final readonly class ReceiptData
         }
 
         $trimmed = trim($value);
+        $pattern = '/^\d+(?:\.\d{1,'.$maxDecimals.'})?$/';
 
-        if (preg_match('/^\d+(?:\.\d{1,2})?$/', $trimmed) !== 1 || !is_numeric($trimmed)) {
+        if (preg_match($pattern, $trimmed) !== 1 || !is_numeric($trimmed)) {
+            return null;
+        }
+
+        if ($requirePositive && (float) $trimmed <= 0.0) {
             return null;
         }
 

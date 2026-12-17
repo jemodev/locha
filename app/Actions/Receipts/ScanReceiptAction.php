@@ -49,6 +49,7 @@ final readonly class ScanReceiptAction
             paymentMethod: $receipt->paymentMethod,
             notes: $this->buildNotes($receipt),
             lowConfidence: $receipt->lowConfidence,
+            items: $receipt->items,
         );
     }
 

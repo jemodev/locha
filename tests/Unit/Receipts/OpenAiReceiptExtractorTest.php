@@ -31,15 +31,27 @@ beforeEach(function (): void {
 
 it('extracts receipt data from a valid OpenAI-compatible response and sends bearer token', function (): void {
     $payload = json_encode([
-        'total' => 845.5,
-        'currency' => 'VES',
+        'total' => 12.0,
+        'currency' => 'USD',
         'spent_on' => '2026-12-14',
         'merchant' => 'Automercados Plaza',
         'category' => 'Mercado',
         'payment_method' => 'card',
         'items' => [
-            ['description' => 'Harina PAN', 'amount' => 120.5],
-            ['description' => 'Pollo', 'amount' => 725],
+            [
+                'description' => 'Harina PAN',
+                'quantity' => 2,
+                'unit_price' => 5.0,
+                'discount' => 1.0,
+                'line_total' => 9.0,
+            ],
+            [
+                'description' => 'Queso blanco',
+                'quantity' => 0.5,
+                'unit_price' => 6.0,
+                'discount' => null,
+                'line_total' => 3.0,
+            ],
         ],
         'confidence' => 'high',
     ], JSON_THROW_ON_ERROR);
@@ -64,15 +76,15 @@ it('extracts receipt data from a valid OpenAI-compatible response and sends bear
 
     $receipt = resolve(OpenAiReceiptExtractor::class)->extract($image);
 
-    expect($receipt->total)->toBe('845.50')
-        ->and($receipt->currency)->toBe(Currency::Ves)
+    expect($receipt->total)->toBe('12')
+        ->and($receipt->currency)->toBe(Currency::Usd)
         ->and($receipt->spentOn?->format('Y-m-d'))->toBe('2026-12-14')
         ->and($receipt->merchant)->toBe('Automercados Plaza')
         ->and($receipt->category)->toBe('Mercado')
         ->and($receipt->paymentMethod)->toBe(PaymentMethod::Card)
         ->and($receipt->items)->toEqual([
-            new ReceiptItemData('Harina PAN', '120.50'),
-            new ReceiptItemData('Pollo', '725'),
+            new ReceiptItemData('Harina PAN', '2', '5', '1', '9'),
+            new ReceiptItemData('Queso blanco', '0.5', '6', null, '3'),
         ])
         ->and($receipt->lowConfidence)->toBeFalse();
 

@@ -32,7 +32,12 @@ final readonly class ReceiptPrompt
         - merchant: store or business name, or null if unreadable.
         - category: pick ONLY one exact name from this list: {$categories}. If none fits, return null.
         - payment_method: pick ONLY one value from [{$paymentMethods}] if shown on the receipt, otherwise null.
-        - items: list of purchased items with description and optional numeric amount.
+        - items: list of purchased items in receipt order. Each item has:
+          - description: item name as shown on the receipt.
+          - quantity: positive decimal with up to 3 decimal places, or null if not shown. Never invent missing values.
+          - unit_price: unit price with up to 2 decimal places, or null if not shown. Never invent missing values.
+          - discount: TOTAL discount applied to the entire line (NOT per-unit discount; if the receipt shows a per-unit discount, multiply it by quantity before returning it), non-negative decimal with up to 2 decimal places, or null if no discount is shown.
+          - line_total: final amount paid for the line after subtracting the total line discount (for example, 2 units at 5.00 with 1.00 total line discount equals 9.00, not 8.00), with up to 2 decimal places, or null if not shown. Never invent missing values.
         - confidence: "high" when the total and currency are clearly legible, otherwise "low".
         PROMPT;
     }
@@ -85,7 +90,19 @@ final readonly class ReceiptPrompt
                         'required' => ['description'],
                         'properties' => [
                             'description' => ['type' => 'STRING'],
-                            'amount' => [
+                            'quantity' => [
+                                'type' => 'NUMBER',
+                                'nullable' => true,
+                            ],
+                            'unit_price' => [
+                                'type' => 'NUMBER',
+                                'nullable' => true,
+                            ],
+                            'discount' => [
+                                'type' => 'NUMBER',
+                                'nullable' => true,
+                            ],
+                            'line_total' => [
                                 'type' => 'NUMBER',
                                 'nullable' => true,
                             ],
@@ -158,10 +175,19 @@ final readonly class ReceiptPrompt
                     'items' => [
                         'type' => 'object',
                         'additionalProperties' => false,
-                        'required' => ['description', 'amount'],
+                        'required' => ['description', 'quantity', 'unit_price', 'discount', 'line_total'],
                         'properties' => [
                             'description' => ['type' => 'string'],
-                            'amount' => [
+                            'quantity' => [
+                                'type' => ['number', 'null'],
+                            ],
+                            'unit_price' => [
+                                'type' => ['number', 'null'],
+                            ],
+                            'discount' => [
+                                'type' => ['number', 'null'],
+                            ],
+                            'line_total' => [
                                 'type' => ['number', 'null'],
                             ],
                         ],

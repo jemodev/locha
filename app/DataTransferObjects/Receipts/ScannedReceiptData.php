@@ -12,6 +12,7 @@ final readonly class ScannedReceiptData
 {
     /**
      * @param  numeric-string  $amount
+     * @param  list<ReceiptItemData>  $items
      */
     public function __construct(
         public string $amount,
@@ -21,5 +22,6 @@ final readonly class ScannedReceiptData
         public ?PaymentMethod $paymentMethod,
         public ?string $notes,
         public bool $lowConfidence,
+        public array $items = [],
     ) {}
 }
