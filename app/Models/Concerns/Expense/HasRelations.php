@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Models\Concerns\Expense;
 
 use App\Models\Category;
+use App\Models\Receipt;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 trait HasRelations
 {
@@ -16,6 +18,14 @@ trait HasRelations
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    /**
+     * @return HasOne<Receipt, $this>
+     */
+    public function receipt(): HasOne
+    {
+        return $this->hasOne(Receipt::class);
     }
 
     /**

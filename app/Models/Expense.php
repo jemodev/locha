@@ -31,6 +31,7 @@ use Illuminate\Support\Carbon;
  * @property string $client_uuid
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property-read Receipt|null $receipt
  */
 #[Fillable([
     'user_id', 'amount', 'currency', 'exchange_rate', 'rate_source', 'amount_usd',
