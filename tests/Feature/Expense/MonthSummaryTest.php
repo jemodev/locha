@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Models\Category;
 use App\Models\ExchangeRate;
 use App\Models\Expense;
+use App\Models\Receipt;
+use App\Models\ReceiptItem;
 use App\Models\User;
 use Database\Seeders\CategorySeeder;
 use Illuminate\Support\Facades\Http;
@@ -96,4 +98,43 @@ it('rejects an invalid month', function (): void {
     $this->actingAs(User::factory()->create())
         ->get(route('expenses.month', ['month' => '2026-13']))
         ->assertInvalid(['month']);
+});
+
+it('counts an expense with multiple receipt items once at its official amount alongside expenses without receipts', function (): void {
+    Http::fake();
+    $this->seed(CategorySeeder::class);
+    $user = User::factory()->create();
+    $market = Category::query()->where('slug', 'mercado')->firstOrFail();
+    $health = Category::query()->where('slug', 'salud')->firstOrFail();
+
+    $withReceipt = Expense::factory()->for($user)->create([
+        'category_id' => $market->id,
+        'amount' => '13.00',
+        'currency' => 'USD',
+        'amount_usd' => '13.00',
+        'spent_on' => '2026-11-05',
+    ]);
+    $receipt = Receipt::factory()->for($withReceipt)->create();
+    ReceiptItem::factory()->for($receipt)->create(['position' => 0, 'line_total' => '9.00']);
+    ReceiptItem::factory()->for($receipt)->create(['position' => 1, 'line_total' => '3.00']);
+
+    Expense::factory()->for($user)->create([
+        'category_id' => $health->id,
+        'amount' => '7.00',
+        'currency' => 'USD',
+        'amount_usd' => '7.00',
+        'spent_on' => '2026-11-06',
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('expenses.month', ['month' => '2026-11']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page): Assert => $page
+            ->where('total', '20.00')
+            ->has('categories.data', 2)
+            ->where('categories.data.0.name', 'Mercado')
+            ->where('categories.data.0.total', '13.00')
+            ->where('categories.data.1.name', 'Salud')
+            ->where('categories.data.1.total', '7.00'),
+        );
 });
