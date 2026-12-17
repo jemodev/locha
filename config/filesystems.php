@@ -62,6 +62,19 @@ return [
             'report' => false,
         ],
 
+        'receipts' => [
+            'driver' => 's3',
+            'key' => env('RECEIPTS_R2_ACCESS_KEY_ID'),
+            'secret' => env('RECEIPTS_R2_SECRET_ACCESS_KEY'),
+            'region' => env('RECEIPTS_R2_REGION') ?: 'auto',
+            'bucket' => env('RECEIPTS_R2_BUCKET'),
+            'endpoint' => env('RECEIPTS_R2_ENDPOINT'),
+            'use_path_style_endpoint' => (bool) env('RECEIPTS_R2_USE_PATH_STYLE_ENDPOINT', false),
+            'visibility' => 'private',
+            'throw' => true,
+            'report' => false,
+        ],
+
     ],
 
     /*
