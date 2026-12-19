@@ -324,7 +324,7 @@ export default function ExpenseFields({
             {desktopDate && (
                 <div
                     className={cn(
-                        'hidden grid-cols-2 gap-2.5 lg:grid',
+                        'hidden grid-cols-2 items-start gap-2.5 lg:grid',
                         recordAppearance && 'px-5',
                     )}
                 >

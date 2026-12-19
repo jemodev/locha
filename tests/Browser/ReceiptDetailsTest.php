@@ -92,7 +92,7 @@ it('views the private receipt image, edits and cancels items, reconciles totals,
     $page->fill('[data-test="receipt-item-quantity-0"]', '0')
         ->click('[data-test="save-receipt-items"]')
         ->assertValue('[data-test="receipt-item-quantity-0"]', '0')
-        ->assertSee('greater than 0')
+        ->assertSee('mayor que 0')
         ->click('[data-test="cancel-receipt-items"]')
         ->assertValue('[data-test="receipt-item-quantity-0"]', '2.000');
 

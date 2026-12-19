@@ -89,6 +89,23 @@ it('rejects invalid fields', function (string $field, array $overrides): void {
     'manual rate zero' => ['exchange_rate', ['rate_mode' => 'manual', 'exchange_rate' => '0']],
 ]);
 
+it('reports validation errors in spanish', function (): void {
+    $response = $this->actingAs(User::factory()->create())
+        ->post(route('expenses.store'), expensePayload([
+            'amount' => '',
+            'category_id' => null,
+            'payment_method' => null,
+            'notes' => str_repeat('a', 501),
+        ]));
+
+    $response->assertInvalid([
+        'amount' => 'El campo monto es obligatorio.',
+        'category_id' => 'El campo categoría es obligatorio.',
+        'payment_method' => 'El campo método de pago es obligatorio.',
+        'notes' => 'El campo nota no debe tener más de 500 caracteres.',
+    ]);
+});
+
 it('defaults to today and today rate when no date is sent', function (): void {
     freezeTime();
     Http::fake([
