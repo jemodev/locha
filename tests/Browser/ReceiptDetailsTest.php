@@ -90,12 +90,13 @@ it('views the private receipt image, edits and cancels items, reconciles totals,
         ->assertSeeIn('[data-test="receipt-item-row-0"]', 'Harina PAN');
 
     // Validation error preserves typed input alongside field error (row stays open on error)
-    $page->fill('[data-test="receipt-item-quantity-0"]', '0')
+    $page->click('[data-test="toggle-receipt-item-0"]')
+        ->fill('[data-test="receipt-item-quantity-0"]', '0')
         ->click('[data-test="save-receipt-items"]')
         ->assertValue('[data-test="receipt-item-quantity-0"]', '0')
         ->assertSee('mayor que 0')
         ->click('[data-test="cancel-receipt-items"]')
-        ->assertValue('[data-test="receipt-item-quantity-0"]', '2.000');
+        ->assertSeeIn('[data-test="receipt-item-row-0"]', '2.000');
 
     // Add a third item (auto-opens), then remove it, and update second item line_total from 3.00 to 4.00 (total 13.00 -> alert disappears)
     $page->click('[data-test="add-receipt-item"]')
