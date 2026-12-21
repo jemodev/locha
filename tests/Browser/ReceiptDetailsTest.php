@@ -161,7 +161,7 @@ it('keeps the standard edit form for historical expenses without a receipt', fun
     $page = visit(route('expenses.edit', $expense, false));
 
     $page->assertSee('Editar gasto')
-        ->assertValue('input[name="notes"]', 'Gasto manual histórico')
+        ->assertValue('[name="notes"]', 'Gasto manual histórico')
         ->assertMissing('[data-test="receipt-details-section"]')
         ->assertNoJavascriptErrors();
 });

@@ -69,7 +69,7 @@ it('shows updated privacy notice, reviews five item fields, supports cancel, and
         )
         ->attach('[data-test="scan-receipt-input"]', base_path('tests/Fixtures/receipt.jpg'))
         ->assertValue('input[name="amount"]', '13.00')
-        ->assertValue('input[name="notes"]', 'Automercados Plaza — Harina PAN, Queso')
+        ->assertValue('[name="notes"]', 'Automercados Plaza — Harina PAN, Queso')
         ->assertVisible('[data-test="receipt-items-editor"]')
         ->click('[data-test="toggle-receipt-item-0"]')
         ->assertValue('[data-test="receipt-item-description-0"]', 'Harina PAN')

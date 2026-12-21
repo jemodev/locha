@@ -1,5 +1,5 @@
 import { useHttp } from '@inertiajs/react';
-import { CameraIcon } from 'lucide-react';
+import { ScanTextIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -113,7 +113,7 @@ export default function ScanReceiptButton({
     }
 
     return (
-        <div className="flex flex-col gap-1.5">
+        <div className="mt-3 flex flex-col gap-1.5">
             <input
                 ref={inputRef}
                 type="file"
@@ -125,14 +125,13 @@ export default function ScanReceiptButton({
             />
             <Button
                 type="button"
-                variant="outline"
                 data-test="scan-receipt-button"
                 aria-describedby={
                     scanError ? `${privacyId} ${errorId}` : privacyId
                 }
                 disabled={disabled || !online || busy}
                 onClick={() => inputRef.current?.click()}
-                className="h-11 w-full rounded-xl"
+                className="locha-transition h-auto min-h-14 w-full justify-start gap-3 rounded-xl bg-brand-soft text-left whitespace-normal text-ink hover:bg-brand-soft/90 focus-visible:ring-background motion-safe:active:scale-[0.98]"
             >
                 {busy ? (
                     <>
@@ -141,8 +140,17 @@ export default function ScanReceiptButton({
                     </>
                 ) : (
                     <>
-                        <CameraIcon aria-hidden="true" />
-                        <span>Escanear factura</span>
+                        <ScanTextIcon className="size-6" aria-hidden="true" />
+                        <span className="grid">
+                            <span className="text-base leading-5 font-semibold">
+                                Escanear factura
+                            </span>
+                            <span className="text-[13px] leading-4 font-normal">
+                                {online
+                                    ? 'Completa el gasto con una foto'
+                                    : 'Requiere conexión'}
+                            </span>
+                        </span>
                     </>
                 )}
             </Button>
@@ -152,9 +160,7 @@ export default function ScanReceiptButton({
                 aria-atomic="true"
                 data-test="scan-receipt-error"
                 className={
-                    scanError
-                        ? 'text-sm text-red-600 dark:text-red-400'
-                        : 'sr-only'
+                    scanError ? 'text-sm text-destructive-on-ink' : 'sr-only'
                 }
             >
                 {scanError ?? ''}
@@ -162,7 +168,7 @@ export default function ScanReceiptButton({
             <p
                 id={privacyId}
                 data-test="scan-receipt-privacy"
-                className="text-xs text-muted-foreground"
+                className="text-[13px] leading-4 text-background/85"
             >
                 La foto se envía a un proveedor de IA para leerla y se conserva
                 de forma privada al guardar el gasto.

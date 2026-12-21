@@ -286,7 +286,7 @@ export default function Record({
                 data-test="record-layout"
                 className="grid flex-1 grid-cols-1 gap-5 lg:grid-cols-[minmax(360px,440px)_minmax(0,1fr)] lg:items-start lg:gap-6 lg:px-4 lg:pt-7"
             >
-                <div className="flex flex-col gap-5 p-5 lg:gap-4 lg:p-0">
+                <div className="flex flex-col gap-5 px-5 lg:gap-4 lg:px-0">
                     <OfflineBanner
                         online={online}
                         items={pendingItems}
@@ -311,23 +311,13 @@ export default function Record({
                         />
                     )}
 
-                    {canScanReceipts && (
-                        <>
-                            <ScanReceiptButton
-                                onScanned={handleReceiptScanned}
-                                onBusyChange={setScanningReceipt}
-                                disabled={processing}
-                            />
-
-                            {lowConfidenceWarning && (
-                                <Alert data-test="low-confidence-alert">
-                                    <AlertTriangleIcon />
-                                    <AlertDescription>
-                                        Revisa los datos con cuidado
-                                    </AlertDescription>
-                                </Alert>
-                            )}
-                        </>
+                    {canScanReceipts && lowConfidenceWarning && (
+                        <Alert data-test="low-confidence-alert">
+                            <AlertTriangleIcon />
+                            <AlertDescription>
+                                Revisa los datos con cuidado
+                            </AlertDescription>
+                        </Alert>
                     )}
 
                     <form
@@ -389,6 +379,13 @@ export default function Record({
                                         className="text-destructive-on-ink"
                                         message={errors.spent_on}
                                     />
+                                    {canScanReceipts && (
+                                        <ScanReceiptButton
+                                            onScanned={handleReceiptScanned}
+                                            onBusyChange={setScanningReceipt}
+                                            disabled={processing}
+                                        />
+                                    )}
                                 </div>
                             }
                             desktopDate={
