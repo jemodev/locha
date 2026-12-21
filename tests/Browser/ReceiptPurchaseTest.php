@@ -74,7 +74,7 @@ it('completes the full purchase journey across Anotar, Gastos, Edit, and Month w
     $page = visit('/');
 
     // Scan, edit quantity (1 -> 2), remove Galletas, add Queso (3.00)
-    $page->attach('[data-test="scan-receipt-input"]', base_path('tests/Fixtures/receipt.jpg'))
+    $page->attach('[data-test="scan-receipt-camera-input"]', base_path('tests/Fixtures/receipt.jpg'))
         ->assertVisible('[data-test="receipt-items-editor"]')
         ->click('[data-test="toggle-receipt-item-0"]')
         ->fill('[data-test="receipt-item-quantity-0"]', '2')

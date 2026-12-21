@@ -63,11 +63,13 @@ it('shows updated privacy notice, reviews five item fields, supports cancel, and
     $page = visit('/');
 
     $page->assertSee('Escanear factura')
+        ->click('[data-test="scan-receipt-button"]')
         ->assertSeeIn(
             '[data-test="scan-receipt-privacy"]',
             'La foto se envía a un proveedor de IA para leerla y se conserva de forma privada al guardar el gasto.',
         )
-        ->attach('[data-test="scan-receipt-input"]', base_path('tests/Fixtures/receipt.jpg'))
+        ->click('[data-test="scan-receipt-cancel"]')
+        ->attach('[data-test="scan-receipt-camera-input"]', base_path('tests/Fixtures/receipt.jpg'))
         ->assertValue('input[name="amount"]', '13.00')
         ->assertValue('[name="notes"]', 'Automercados Plaza — Harina PAN, Queso')
         ->assertVisible('[data-test="receipt-items-editor"]')
@@ -99,7 +101,7 @@ it('shows updated privacy notice, reviews five item fields, supports cancel, and
         ->and(Storage::disk('receipts')->allFiles())->toBeEmpty();
 
     // Scan again, remove second item, add a new item, and confirm even with total mismatch
-    $page->attach('[data-test="scan-receipt-input"]', base_path('tests/Fixtures/receipt.jpg'))
+    $page->attach('[data-test="scan-receipt-gallery-input"]', base_path('tests/Fixtures/receipt.jpg'))
         ->assertVisible('[data-test="receipt-items-editor"]')
         ->click('[data-test="remove-receipt-item-1"]')
         ->click('[data-test="add-receipt-item"]')
@@ -151,7 +153,7 @@ it('does not enqueue a scanned receipt expense into offline queue when going off
 
     $page = visit('/');
 
-    $page->attach('[data-test="scan-receipt-input"]', base_path('tests/Fixtures/receipt.jpg'))
+    $page->attach('[data-test="scan-receipt-camera-input"]', base_path('tests/Fixtures/receipt.jpg'))
         ->assertVisible('[data-test="receipt-items-editor"]');
 
     $page->offline();
@@ -202,7 +204,7 @@ it('shows the low confidence warning until the expense is saved', function (): v
 
     $page = visit('/');
 
-    $page->attach('[data-test="scan-receipt-input"]', base_path('tests/Fixtures/receipt.jpg'))
+    $page->attach('[data-test="scan-receipt-camera-input"]', base_path('tests/Fixtures/receipt.jpg'))
         ->assertSeeIn('[data-test="low-confidence-alert"]', 'Revisa los datos con cuidado')
         ->assertValue('input[name="amount"]', '20.00')
         ->click('[data-test="save-expense"]')
@@ -228,7 +230,7 @@ it('shows an error toast and keeps existing form values when reading fails', fun
     $page = visit('/');
 
     $page->fill('amount', '99.00')
-        ->attach('[data-test="scan-receipt-input"]', base_path('tests/Fixtures/receipt.jpg'))
+        ->attach('[data-test="scan-receipt-camera-input"]', base_path('tests/Fixtures/receipt.jpg'))
         ->assertSee('No pudimos leer la factura. Anótala a mano.')
         ->assertValue('input[name="amount"]', '99.00')
         ->assertNoJavascriptErrors();

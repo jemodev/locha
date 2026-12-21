@@ -294,31 +294,43 @@ it('shows scan error inline once, preserves privacy helper and form data, clears
 
     $page = visit('/');
 
-    // Before error: privacy notice is described by button, error region is empty and hidden
+    // Before error: error region is empty and hidden; privacy notice lives in the sheet
     $page->assertScript('() => {
         const btn = document.querySelector("[data-test=scan-receipt-button]");
-        const privacy = document.querySelector("[data-test=scan-receipt-privacy]");
         const err = document.querySelector("[data-test=scan-receipt-error]");
-        if (!btn || !privacy?.id || !err?.id) return false;
+        if (!btn || !err?.id) return false;
         const tokens = (btn.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
-        return tokens.includes(privacy.id)
-            && !tokens.includes(err.id)
+        return !tokens.includes(err.id)
             && err.getAttribute("role") === "alert"
             && err.textContent.trim() === "";
     }', true);
 
+    // Open sheet to confirm privacy notice is visible and linked to dialog and options
+    $page->click('[data-test="scan-receipt-button"]')
+        ->assertVisible('[data-test="scan-receipt-privacy"]')
+        ->assertScript('() => {
+            const sheet = document.querySelector("[data-test=scan-receipt-sheet]");
+            const privacy = document.querySelector("[data-test=scan-receipt-privacy]");
+            const cameraBtn = document.querySelector("[data-test=scan-receipt-camera-option]");
+            const galleryBtn = document.querySelector("[data-test=scan-receipt-gallery-option]");
+            if (!sheet || !privacy?.id || !cameraBtn || !galleryBtn) return false;
+            const hasDesc = (el) => (el.getAttribute("aria-describedby") ?? "").split(/\s+/).includes(privacy.id);
+            return hasDesc(sheet) && hasDesc(cameraBtn) && hasDesc(galleryBtn);
+        }', true)
+        ->click('[data-test="scan-receipt-cancel"]')
+        ->assertMissing('[data-test="scan-receipt-sheet"]');
+
     // Preserve manual data on failed scan, show visible inline alert once (no duplicate toast)
     $page->fill('amount', '99.00')
         ->fill('notes', 'Compra manual')
-        ->attach('[data-test="scan-receipt-input"]', base_path('tests/Fixtures/receipt.jpg'))
+        ->attach('[data-test="scan-receipt-camera-input"]', base_path('tests/Fixtures/receipt.jpg'))
         ->assertSeeIn('[data-test="scan-receipt-error"]', 'No pudimos leer la factura. Anótala a mano.')
         ->assertValue('input[name="amount"]', '99.00')
         ->assertValue('textarea[name="notes"]', 'Compra manual')
         ->assertScript('() => {
             const btn = document.querySelector("[data-test=scan-receipt-button]");
-            const privacy = document.querySelector("[data-test=scan-receipt-privacy]");
             const err = document.querySelector("[data-test=scan-receipt-error]");
-            if (!btn || !privacy?.id || !err?.id) return false;
+            if (!btn || !err?.id) return false;
             const rect = err.getBoundingClientRect();
             const tokens = (btn.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
             const toastMatches = [...document.querySelectorAll("[data-sonner-toast]")]
@@ -326,23 +338,20 @@ it('shows scan error inline once, preserves privacy helper and form data, clears
             return rect.width > 0
                 && rect.height > 0
                 && err.getAttribute("role") === "alert"
-                && tokens.includes(privacy.id)
                 && tokens.includes(err.id)
                 && toastMatches === 0;
         }', true);
 
     // Focus amount before retry scan -> success clears error and MUST NOT steal focus into receipt items
     $page->script('document.querySelector("#amount").focus()');
-    $page->attach('[data-test="scan-receipt-input"]', base_path('tests/Fixtures/receipt.jpg'))
+    $page->attach('[data-test="scan-receipt-gallery-input"]', base_path('tests/Fixtures/receipt.jpg'))
         ->assertVisible('[data-test="receipt-items-editor"]')
         ->assertScript('() => {
             const btn = document.querySelector("[data-test=scan-receipt-button]");
-            const privacy = document.querySelector("[data-test=scan-receipt-privacy]");
             const err = document.querySelector("[data-test=scan-receipt-error]");
-            if (!btn || !privacy?.id || !err?.id) return false;
+            if (!btn || !err?.id) return false;
             const tokens = (btn.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
             return err.textContent.trim() === ""
-                && tokens.includes(privacy.id)
                 && !tokens.includes(err.id)
                 && document.activeElement === document.querySelector("#amount");
         }', true);
