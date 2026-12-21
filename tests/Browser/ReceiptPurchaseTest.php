@@ -76,6 +76,7 @@ it('completes the full purchase journey across Anotar, Gastos, Edit, and Month w
     // Scan, edit quantity (1 -> 2), remove Galletas, add Queso (3.00)
     $page->attach('[data-test="scan-receipt-input"]', base_path('tests/Fixtures/receipt.jpg'))
         ->assertVisible('[data-test="receipt-items-editor"]')
+        ->click('[data-test="toggle-receipt-item-0"]')
         ->fill('[data-test="receipt-item-quantity-0"]', '2')
         ->click('[data-test="remove-receipt-item-1"]')
         ->click('[data-test="add-receipt-item"]')
@@ -110,9 +111,9 @@ it('completes the full purchase journey across Anotar, Gastos, Edit, and Month w
 
     // Visit Edit of the scanned expense and check items, image, and mismatch alert
     $page->navigate(route('expenses.edit', $scannedExpense, false))
-        ->assertValue('[data-test="receipt-item-description-0"]', 'Harina PAN')
-        ->assertValue('[data-test="receipt-item-quantity-0"]', '2.000')
-        ->assertValue('[data-test="receipt-item-description-1"]', 'Queso')
+        ->assertSeeIn('[data-test="receipt-item-row-0"]', 'Harina PAN')
+        ->assertSeeIn('[data-test="receipt-item-row-0"]', '2.000')
+        ->assertSeeIn('[data-test="receipt-item-row-1"]', 'Queso')
         ->assertSeeIn('[data-test="receipt-reconciliation-alert"]', 'USD 12,00')
         ->assertSeeIn('[data-test="receipt-reconciliation-alert"]', 'USD 13,00')
         ->assertSeeIn('[data-test="receipt-reconciliation-alert"]', 'USD 1,00')
@@ -130,13 +131,14 @@ it('completes the full purchase journey across Anotar, Gastos, Edit, and Month w
 
     // Correct item detail from 12 to 13, save, reload -> alert gone, same image, same scan count, same month total
     $page->navigate(route('expenses.edit', $scannedExpense, false))
+        ->click('[data-test="toggle-receipt-item-1"]')
         ->fill('[data-test="receipt-item-line-total-1"]', '4.00')
         ->assertMissing('[data-test="receipt-reconciliation-alert"]')
         ->click('[data-test="save-receipt-items"]')
         ->assertSee('Productos actualizados.')
         ->navigate(route('expenses.edit', $scannedExpense, false))
         ->assertMissing('[data-test="receipt-reconciliation-alert"]')
-        ->assertValue('[data-test="receipt-item-line-total-1"]', '4.00')
+        ->assertSeeIn('[data-test="receipt-item-row-1"]', '4,00')
         ->navigate(route('expenses.month', ['month' => $month], false))
         ->assertSee('20,00')
         ->assertNoJavascriptErrors();

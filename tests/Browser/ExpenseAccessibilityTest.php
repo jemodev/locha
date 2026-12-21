@@ -152,7 +152,7 @@ it('links ReceiptItemsEditor errors across multiple rows and manages focus witho
     // Editor group links heading and preserves sum helper in aria-describedby
     $page->assertScript('() => {
         const editor = document.querySelector("[data-test=receipt-items-editor]");
-        const sumEl = document.querySelector("[data-test=receipt-items-sum]")?.closest("p");
+        const sumEl = document.querySelector("[data-test=receipt-items-sum]")?.closest("[id]");
         if (!editor || editor.getAttribute("role") !== "group" || !sumEl?.id) return false;
         const describedBy = (editor.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
         return Boolean(editor.getAttribute("aria-labelledby")) && describedBy.includes(sumEl.id);
@@ -171,8 +171,10 @@ it('links ReceiptItemsEditor errors across multiple rows and manages focus witho
         }', true)
         ->fill('amount', '13.00');
 
-    // Multi-row validation errors in ReceiptItemsEditor
-    $page->fill('[data-test="receipt-item-quantity-0"]', '0')
+    // Multi-row validation errors in ReceiptItemsEditor (rows start collapsed; open on demand)
+    $page->click('[data-test="toggle-receipt-item-0"]')
+        ->click('[data-test="toggle-receipt-item-1"]')
+        ->fill('[data-test="receipt-item-quantity-0"]', '0')
         ->fill('[data-test="receipt-item-description-1"]', '')
         ->click('[data-test="save-receipt-items"]')
         ->assertSee('mayor que 0')
@@ -214,28 +216,31 @@ it('links ReceiptItemsEditor errors across multiple rows and manages focus witho
 
     // Cancel clears all errors
     $page->click('[data-test="cancel-receipt-items"]')
+        ->click('[data-test="toggle-receipt-item-1"]')
         ->assertScript('() => {
             const desc1 = document.querySelector("[data-test=receipt-item-description-1]");
             return !desc1?.hasAttribute("aria-invalid") && !desc1?.getAttribute("aria-describedby");
-        }', true);
+        }', true)
+        ->click('[data-test="toggle-receipt-item-1"]');
 
-    // Keyboard focus: Add focuses new description input
+    // Keyboard focus: Add opens new row and focuses its description input
     $page->script('document.querySelector("[data-test=add-receipt-item]").focus()');
     $page->keys('[data-test="add-receipt-item"]', ['Enter'])
         ->assertVisible('[data-test="receipt-item-row-2"]')
+        ->assertVisible('[data-test="receipt-item-description-2"]')
         ->assertScript('() => document.activeElement === document.querySelector("[data-test=receipt-item-description-2]")', true);
 
-    // Keyboard focus: Removing middle row (index 1 of 0,1,2) focuses next row (now index 1)
+    // Keyboard focus: Removing middle row (index 1 of 0,1,2) focuses next row (now index 1, which is open)
     $page->script('document.querySelector("[data-test=remove-receipt-item-1]").focus()');
     $page->keys('[data-test="remove-receipt-item-1"]', ['Enter'])
         ->assertMissing('[data-test="receipt-item-row-2"]')
         ->assertScript('() => document.activeElement === document.querySelector("[data-test=receipt-item-description-1]")', true);
 
-    // Keyboard focus: Removing last row (index 1 of 0,1) focuses previous row (index 0)
+    // Keyboard focus: Removing last row (index 1 of 0,1) focuses previous row's edit toggle (collapsed)
     $page->script('document.querySelector("[data-test=remove-receipt-item-1]").focus()');
     $page->keys('[data-test="remove-receipt-item-1"]', ['Enter'])
         ->assertMissing('[data-test="receipt-item-row-1"]')
-        ->assertScript('() => document.activeElement === document.querySelector("[data-test=receipt-item-description-0]")', true);
+        ->assertScript('() => document.activeElement === document.querySelector("[data-test=toggle-receipt-item-0]")', true);
 
     // Keyboard focus: Removing only remaining row focuses add button
     $page->script('document.querySelector("[data-test=remove-receipt-item-0]").focus()');
@@ -342,8 +347,10 @@ it('shows scan error inline once, preserves privacy helper and form data, clears
                 && document.activeElement === document.querySelector("#amount");
         }', true);
 
-    // Multi-row server validation errors on Anotar with scanned receipt
-    $page->fill('[data-test="receipt-item-description-0"]', '')
+    // Multi-row server validation errors on Anotar with scanned receipt (open on demand)
+    $page->click('[data-test="toggle-receipt-item-0"]')
+        ->click('[data-test="toggle-receipt-item-1"]')
+        ->fill('[data-test="receipt-item-description-0"]', '')
         ->fill('[data-test="receipt-item-quantity-1"]', '0')
         ->click('[data-test="save-expense"]')
         ->assertSee('mayor que 0')

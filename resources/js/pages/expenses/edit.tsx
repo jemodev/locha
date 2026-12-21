@@ -112,7 +112,7 @@ export default function Edit({
 
                 <section
                     data-test="rate-header"
-                    className="grid gap-1 rounded-[20px] bg-card px-4 py-1.5"
+                    className="grid gap-1 rounded-2xl bg-surface px-4 py-1.5"
                 >
                     <div className="flex min-h-14 items-center gap-3 border-b border-hairline">
                         <CalendarDays className="size-5 text-muted-foreground" />
@@ -303,6 +303,8 @@ export default function Edit({
                             expenseAmount={expense.data.amount}
                             currency={expense.data.currency}
                             receipt={expense.data.receipt}
+                            spentOn={expense.data.spent_on}
+                            notes={expense.data.notes}
                             online={online}
                         />
                     )}

@@ -14,7 +14,7 @@ type Props = {
 };
 
 const arrow =
-    'flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current';
+    'locha-transition flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current';
 
 export default function MonthHeader({
     title,

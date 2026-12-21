@@ -62,10 +62,10 @@ function RatePill({ className }: { className: string }) {
                 )}
             />
             {rate ? (
-                <>
+                <span className="tabular-nums">
                     {rateSourceLabels[rate.source] ?? rate.source} hoy{' '}
                     <strong>{formatVeRate(Number(rate.rate))}</strong> Bs/$
-                </>
+                </span>
             ) : (
                 'Sin tasa de hoy'
             )}
@@ -91,7 +91,7 @@ function ExpensesHeader() {
             <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-1 lg:gap-5 lg:px-8 lg:py-3">
                 <Link
                     href={record()}
-                    className="font-serif text-3xl font-semibold italic"
+                    className="locha-transition font-display text-2xl font-bold tracking-tight text-brand-gold hover:opacity-90 lg:text-[26px]"
                 >
                     Locha
                 </Link>
@@ -119,8 +119,8 @@ function ExpensesHeader() {
                                 prefetch
                                 aria-current={active ? 'page' : undefined}
                                 className={cn(
-                                    'rounded-lg px-3 py-2 text-sm font-medium text-white/70 hover:text-white',
-                                    active && 'bg-white/10 text-white',
+                                    'locha-transition rounded-lg px-3 py-2 text-sm font-medium text-white/80 hover:text-white',
+                                    active && 'bg-white/15 text-white',
                                 )}
                             >
                                 {item.title}
@@ -148,7 +148,7 @@ function ExpensesHeader() {
                             })}
                             download
                             data-test="header-export-csv"
-                            className="hidden h-10 items-center gap-1.5 rounded-[10px] border border-white/30 px-3.5 text-sm font-semibold hover:bg-white/10 lg:flex"
+                            className="locha-transition hidden h-10 items-center gap-1.5 rounded-[10px] border border-white/30 px-3.5 text-sm font-semibold hover:bg-white/10 lg:flex"
                         >
                             <Download className="size-4" /> Exportar CSV
                         </a>
@@ -165,7 +165,7 @@ function ExpensesHeader() {
                             <DropdownMenuTrigger
                                 data-test="sidebar-menu-button"
                                 aria-label="Menú de usuario"
-                                className="flex size-11 items-center justify-center rounded-lg hover:bg-white/10"
+                                className="locha-transition flex size-11 items-center justify-center rounded-lg hover:bg-white/10"
                             >
                                 <Settings
                                     className="size-6"
@@ -192,21 +192,21 @@ function BottomNav() {
     return (
         <nav
             aria-label="Principal"
-            className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-hairline bg-card px-2 pt-1.5 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:hidden"
+            className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-hairline bg-card/95 px-2 pt-1.5 pb-[max(env(safe-area-inset-bottom),0.75rem)] backdrop-blur-sm lg:hidden"
         >
             {navItems.map((item) => {
                 const { active, disabled } = item;
                 const content = (
                     <>
                         <item.icon
-                            className="size-[22px]"
+                            className="size-5.5"
                             strokeWidth={active ? 2 : 1.8}
                         />
                         {item.title}
                     </>
                 );
                 const base =
-                    'relative flex min-h-12 flex-col items-center gap-0.5 py-1 text-sm';
+                    'locha-transition relative flex min-h-12 flex-col items-center gap-0.5 py-1 text-sm';
 
                 return disabled ? (
                     <span

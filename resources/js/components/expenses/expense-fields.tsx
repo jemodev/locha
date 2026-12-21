@@ -41,7 +41,7 @@ const currencies = [
 ] as const;
 
 const chipBase =
-    'inline-flex items-center gap-2 rounded-full border px-4 text-[15px] transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50';
+    'locha-transition inline-flex items-center gap-2 rounded-full border px-4 text-[15px] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
 function chipClass(
     selected: boolean,
@@ -125,7 +125,7 @@ export default function ExpenseFields({
                             aria-pressed={currency === item.value}
                             onClick={() => onCurrencyChange(item.value)}
                             className={cn(
-                                'h-11 rounded-[9px] text-[15px] transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                                'locha-transition h-11 rounded-[9px] text-[15px] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
                                 currency === item.value
                                     ? 'bg-card font-semibold text-foreground shadow-[0_1px_2px_rgba(20,32,28,0.12)]'
                                     : 'font-medium text-muted-foreground',
@@ -134,7 +134,7 @@ export default function ExpenseFields({
                                 recordAppearance &&
                                     (currency === item.value
                                         ? 'bg-brand-soft text-primary shadow-none'
-                                        : 'text-background'),
+                                        : 'text-background hover:bg-white/10'),
                             )}
                         >
                             {recordAppearance
@@ -169,7 +169,7 @@ export default function ExpenseFields({
                             'font-display font-semibold text-muted-foreground',
                             compact ? 'text-[22px]' : 'text-[28px]',
                             recordAppearance &&
-                                'text-[clamp(1.6rem,8vw,2.5rem)] text-background',
+                                'text-[clamp(1.35rem,6.5vw,2.5rem)] text-background',
                         )}
                     >
                         {symbol}
@@ -185,12 +185,12 @@ export default function ExpenseFields({
                             errors.amount ? amountErrorId : undefined
                         }
                         className={cn(
-                            'h-auto min-w-0 flex-1 rounded-none border-0 bg-transparent p-0 font-display font-semibold shadow-none focus-visible:ring-0',
+                            'h-auto min-w-0 flex-1 rounded-none border-0 bg-transparent p-0 font-display font-semibold tabular-nums shadow-none focus-visible:ring-0',
                             compact
                                 ? 'text-4xl md:text-4xl'
                                 : 'text-[52px] md:text-[52px]',
                             recordAppearance &&
-                                'text-[clamp(1.6rem,8vw,2.5rem)] text-background placeholder:text-background/70 md:text-[40px]',
+                                'text-[clamp(1.35rem,6.5vw,2.5rem)] text-background placeholder:text-background/70 md:text-[40px]',
                         )}
                         value={amount}
                         onChange={(event) => onAmountChange(event.target.value)}
@@ -199,14 +199,16 @@ export default function ExpenseFields({
                 <InputError
                     id={amountErrorId}
                     className={
-                        recordAppearance ? 'col-span-2 text-red-200' : undefined
+                        recordAppearance
+                            ? 'col-span-2 text-destructive-on-ink'
+                            : undefined
                     }
                     message={errors.amount}
                 />
                 <p
                     data-test="usd-equivalent"
                     className={cn(
-                        'text-lg font-semibold text-primary',
+                        'font-display text-lg font-semibold text-primary tabular-nums',
                         desktopDate && 'lg:text-sm',
                         recordAppearance &&
                             'col-start-1 row-start-3 text-xl text-brand-soft lg:text-lg',
@@ -293,7 +295,7 @@ export default function ExpenseFields({
                 className={cn(
                     'grid gap-2.5',
                     desktopDate && 'lg:hidden',
-                    recordAppearance && 'px-5',
+                    recordAppearance && 'border-t border-hairline px-5 pt-3',
                 )}
             >
                 <h2
@@ -374,7 +376,7 @@ export default function ExpenseFields({
                                     ? desktopMethodErrorId
                                     : undefined
                             }
-                            className="h-11 min-w-0 rounded-[10px] border border-border bg-card px-2.5 text-sm"
+                            className="locha-transition h-11 min-w-0 rounded-[10px] border border-border bg-card px-2.5 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive"
                             value={paymentMethod ?? ''}
                             onChange={(event) =>
                                 onMethodChange(event.target.value)

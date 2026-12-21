@@ -3,6 +3,7 @@ import { ImageIcon, RefreshCw } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { ReceiptItemsEditor } from '@/components/expenses/receipt-items-editor';
 import { Button } from '@/components/ui/button';
+import { extractReceiptMerchant } from '@/lib/expense-ledger';
 import {
     Dialog,
     DialogContent,
@@ -29,6 +30,8 @@ type ReceiptDetailsSectionProps = {
     currency: 'VES' | 'USD';
     receipt: ExpenseReceipt;
     online: boolean;
+    spentOn?: string | null;
+    notes?: string | null;
 };
 
 export function ReceiptDetailsSection({
@@ -37,6 +40,8 @@ export function ReceiptDetailsSection({
     currency,
     receipt,
     online,
+    spentOn = null,
+    notes = null,
 }: ReceiptDetailsSectionProps) {
     const [items, setItems] = useState<EditableReceiptItem[]>(() =>
         toEditableReceiptItems(receipt.items),
@@ -77,15 +82,15 @@ export function ReceiptDetailsSection({
     return (
         <section
             data-test="receipt-details-section"
-            className="flex flex-col gap-4 rounded-[20px] bg-card p-4"
+            className="flex flex-col gap-4 border-t border-hairline pt-6"
         >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                    <h2 className="font-display text-base font-semibold text-foreground">
+                    <h2 className="font-display text-lg font-bold text-foreground">
                         Comprobante de compra
                     </h2>
-                    <p className="text-xs text-muted-foreground">
-                        Imagen privada y detalle de productos.
+                    <p className="text-sm text-muted-foreground">
+                        Imagen privada y detalle alineado de productos.
                     </p>
                 </div>
 
@@ -159,6 +164,8 @@ export function ReceiptDetailsSection({
                     items={items}
                     currency={currency}
                     expenseAmount={expenseAmount}
+                    merchant={extractReceiptMerchant(notes)}
+                    receiptDate={spentOn}
                     errors={errors}
                     errorPrefix="items"
                     disabled={processing}

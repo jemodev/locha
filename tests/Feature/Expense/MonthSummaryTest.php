@@ -138,3 +138,122 @@ it('counts an expense with multiple receipt items once at its official amount al
             ->where('categories.data.1.total', '7.00'),
         );
 });
+
+it('compares a closed month against the full previous month with daily totals isolated by user', function (): void {
+    Http::fake();
+    $this->seed(CategorySeeder::class);
+    $alice = User::factory()->create();
+    $bob = User::factory()->create();
+
+    $this->travelTo('2026-12-21 12:00:00');
+
+    Expense::factory()->for($alice)->create(['amount_usd' => '40.00', 'spent_on' => '2026-10-10']);
+    Expense::factory()->for($alice)->create(['amount_usd' => '10.00', 'spent_on' => '2026-10-25']);
+    Expense::factory()->for($alice)->create(['amount_usd' => '30.00', 'spent_on' => '2026-11-03']);
+    Expense::factory()->for($alice)->create(['amount_usd' => '30.00', 'spent_on' => '2026-11-03']);
+    Expense::factory()->for($alice)->create(['amount_usd' => '15.00', 'spent_on' => '2026-11-18']);
+    Expense::factory()->for($bob)->create(['amount_usd' => '999.00', 'spent_on' => '2026-10-15']);
+    Expense::factory()->for($bob)->create(['amount_usd' => '888.00', 'spent_on' => '2026-11-03']);
+
+    $this->actingAs($alice)
+        ->get(route('expenses.month', ['month' => '2026-11']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page): Assert => $page
+            ->where('total', '75.00')
+            ->where('comparison.current_period_total', '75.00')
+            ->where('comparison.previous_total', '50.00')
+            ->where('comparison.difference', '25.00')
+            ->where('comparison.percentage_change', 50)
+            ->where('comparison.is_partial', false)
+            ->where('comparison.is_future', false)
+            ->where('comparison.previous_start', '2026-10-01')
+            ->where('comparison.previous_end', '2026-10-31')
+            ->where('comparison.current_end', '2026-11-30')
+            ->where('comparison.expense_count', 3)
+            ->has('dailyTotals', 30)
+            ->where('dailyTotals.2.date', '2026-11-03')
+            ->where('dailyTotals.2.total', '60.00')
+            ->where('dailyTotals.2.count', 2)
+            ->where('dailyTotals.17.date', '2026-11-18')
+            ->where('dailyTotals.17.total', '15.00')
+            ->where('dailyTotals.17.count', 1)
+            ->where('dailyTotals.0.total', '0.00')
+            ->where('dailyTotals.0.count', 0),
+        );
+});
+
+it('compares the current month-to-date against the same days of the previous month and clamps shorter months', function (): void {
+    Http::fake();
+    $this->seed(CategorySeeder::class);
+    $user = User::factory()->create();
+
+    $this->travelTo('2026-03-31 12:00:00');
+
+    // February 2026 has 28 days
+    Expense::factory()->for($user)->create(['amount_usd' => '40.00', 'spent_on' => '2026-02-28']);
+    Expense::factory()->for($user)->create(['amount_usd' => '30.00', 'spent_on' => '2026-03-10']);
+
+    $this->actingAs($user)
+        ->get(route('expenses.month', ['month' => '2026-03']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page): Assert => $page
+            ->where('comparison.is_partial', true)
+            ->where('comparison.current_end', '2026-03-31')
+            ->where('comparison.previous_start', '2026-02-01')
+            ->where('comparison.previous_end', '2026-02-28')
+            ->where('comparison.previous_total', '40.00')
+            ->where('comparison.current_period_total', '30.00')
+            ->where('comparison.difference', '-10.00')
+            ->where('comparison.percentage_change', -25),
+        );
+
+    // Mid-month comparison: 2026-12-10 compares 2026-12-01..10 vs 2026-11-01..10 (ignores 2026-11-25)
+    $this->travelTo('2026-12-10 12:00:00');
+    Expense::factory()->for($user)->create(['amount_usd' => '20.00', 'spent_on' => '2026-11-05']);
+    Expense::factory()->for($user)->create(['amount_usd' => '80.00', 'spent_on' => '2026-11-25']);
+    Expense::factory()->for($user)->create(['amount_usd' => '10.00', 'spent_on' => '2026-12-04']);
+
+    $this->actingAs($user)
+        ->get(route('expenses.month', ['month' => '2026-12']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page): Assert => $page
+            ->where('comparison.is_partial', true)
+            ->where('comparison.previous_start', '2026-11-01')
+            ->where('comparison.previous_end', '2026-11-10')
+            ->where('comparison.previous_total', '20.00')
+            ->where('comparison.current_period_total', '10.00')
+            ->where('comparison.difference', '-10.00')
+            ->where('comparison.percentage_change', -50),
+        );
+});
+
+it('returns null percentage_change for zero baseline and future empty months', function (): void {
+    Http::fake();
+    $this->seed(CategorySeeder::class);
+    $user = User::factory()->create();
+
+    $this->travelTo('2026-12-21 12:00:00');
+
+    Expense::factory()->for($user)->create(['amount_usd' => '25.00', 'spent_on' => '2026-12-05']);
+
+    // Base zero: previous month (November) has 0.00
+    $this->actingAs($user)
+        ->get(route('expenses.month', ['month' => '2026-12']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page): Assert => $page
+            ->where('comparison.previous_total', '0.00')
+            ->where('comparison.current_period_total', '25.00')
+            ->where('comparison.difference', '25.00')
+            ->where('comparison.percentage_change', null),
+        );
+
+    // Future empty month (January 2027)
+    $this->actingAs($user)
+        ->get(route('expenses.month', ['month' => '2027-01']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page): Assert => $page
+            ->where('comparison.is_future', true)
+            ->where('comparison.percentage_change', null)
+            ->where('comparison.expense_count', 0),
+        );
+});

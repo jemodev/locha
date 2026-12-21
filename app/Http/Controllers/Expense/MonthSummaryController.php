@@ -20,7 +20,7 @@ final class MonthSummaryController extends Controller
         $user = $request->user();
         $month = $request->month();
 
-        $summary = $categoryTotals->forMonth($user, $month);
+        $summary = $categoryTotals->summaryForMonth($user, $month);
 
         return Inertia::render('expenses/month', [
             'month' => $month->format('Y-m'),
@@ -28,6 +28,8 @@ final class MonthSummaryController extends Controller
             'nextMonth' => $month->addMonth()->format('Y-m'),
             'total' => $summary['total'],
             'categories' => CategoryTotalResource::collection($summary['categories']),
+            'comparison' => $summary['comparison'],
+            'dailyTotals' => $summary['dailyTotals'],
         ]);
     }
 }

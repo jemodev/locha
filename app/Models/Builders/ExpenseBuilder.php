@@ -29,6 +29,44 @@ final class ExpenseBuilder extends Builder
         ]);
     }
 
+    public function betweenDates(CarbonInterface $start, CarbonInterface $end): self
+    {
+        return $this->whereBetween('spent_on', [
+            $start->toDateString(),
+            $end->toDateString(),
+        ]);
+    }
+
+    /**
+     * @return numeric-string
+     */
+    public function totalUsd(): string
+    {
+        /** @var float|int|numeric-string|null $sum */
+        $sum = $this->toBase()->sum('amount_usd');
+
+        return sprintf('%.2f', (float) ($sum ?? 0));
+    }
+
+    /**
+     * @return Collection<int, array{date: string, total: string, count: int}>
+     */
+    public function totalsByDay(): Collection
+    {
+        return $this->toBase()
+            ->select('spent_on')
+            ->selectRaw('SUM(amount_usd) as total')
+            ->selectRaw('COUNT(*) as expense_count')
+            ->groupBy('spent_on')
+            ->oldest('spent_on')
+            ->get()
+            ->map(fn (object $row): array => [
+                'date' => (string) $row->spent_on,
+                'total' => sprintf('%.2f', (float) $row->total),
+                'count' => (int) $row->expense_count,
+            ]);
+    }
+
     public function chronological(): self
     {
         return $this->oldest('spent_on')->orderBy('id');

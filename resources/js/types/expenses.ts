@@ -80,12 +80,34 @@ export type CategoryTotal = {
     percentage: number;
 };
 
+export type MonthComparison = {
+    current_period_total: string;
+    previous_total: string;
+    difference: string;
+    percentage_change: number | null;
+    previous_start: string;
+    previous_end: string;
+    current_end: string;
+    is_partial: boolean;
+    is_future: boolean;
+    expense_count: number;
+};
+
+export type DailyExpenseTotal = {
+    date: string;
+    day: number;
+    total: string;
+    count: number;
+};
+
 export type MonthSummaryProps = {
     month: string;
     prevMonth: string;
     nextMonth: string;
     total: string;
     categories: { data: CategoryTotal[] };
+    comparison: MonthComparison;
+    dailyTotals: DailyExpenseTotal[];
 };
 
 export type EditExpenseProps = {

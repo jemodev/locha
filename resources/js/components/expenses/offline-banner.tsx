@@ -40,7 +40,7 @@ export default function OfflineBanner({
         <section
             data-test="offline-banner"
             aria-live="polite"
-            className="grid gap-3 rounded-2xl bg-warn-soft p-3.5 text-sm text-warn-ink"
+            className="locha-panel-enter grid gap-3 rounded-2xl border border-warn-line bg-warn-soft p-3.5 text-sm text-warn-ink"
         >
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 font-semibold">
@@ -104,7 +104,7 @@ export default function OfflineBanner({
                                 className="grid gap-1 rounded-xl bg-card p-3 text-foreground"
                             >
                                 <div className="flex items-center justify-between gap-2">
-                                    <span className="font-medium">
+                                    <span className="font-medium tabular-nums">
                                         {item.category_name} ·{' '}
                                         {formatPendingAmount(
                                             item.amount,
@@ -141,7 +141,7 @@ export default function OfflineBanner({
                                         )}
                                     </div>
                                 </div>
-                                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums">
                                     <span>
                                         {item.spent_on} ·{' '}
                                         {item.payment_method_label}

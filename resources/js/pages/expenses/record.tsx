@@ -1,5 +1,9 @@
 import { Deferred, Head, router, useForm } from '@inertiajs/react';
-import { AlertTriangleIcon, ChevronRightIcon } from 'lucide-react';
+import {
+    AlertTriangleIcon,
+    ChevronRightIcon,
+    CloudOffIcon,
+} from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import CategoryTotals from '@/components/expenses/category-totals';
@@ -16,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useOfflineSync } from '@/hooks/use-offline-sync';
 import { formatMonthYear, localToday } from '@/lib/dates';
+import { extractReceiptMerchant } from '@/lib/expense-ledger';
 import {
     estimateUsd,
     formatVeAmount,
@@ -203,8 +208,11 @@ export default function Record({
         setData('client_uuid', uuid());
         setData('spent_on', localToday());
         setLowConfidenceWarning(false);
-        toast.success(
-            'Gasto guardado sin conexión. Se sincronizará al volver la señal.',
+        toast.warning(
+            'Gasto guardado en el teléfono (pendiente). Se sincronizará al volver la señal.',
+            {
+                icon: <CloudOffIcon className="size-4" aria-hidden="true" />,
+            },
         );
     }
 
@@ -374,11 +382,11 @@ export default function Record({
                                         </button>
                                     </div>
                                     <InputError
-                                        className="text-red-200"
+                                        className="text-destructive-on-ink"
                                         message={errors.exchange_rate}
                                     />
                                     <InputError
-                                        className="text-red-200"
+                                        className="text-destructive-on-ink"
                                         message={errors.spent_on}
                                     />
                                 </div>
@@ -392,7 +400,7 @@ export default function Record({
                                         type="button"
                                         aria-label="Cambiar fecha o tasa"
                                         onClick={() => setSheetOpen(true)}
-                                        className="h-11 rounded-[10px] border border-border px-2.5 text-left text-sm"
+                                        className="locha-transition h-11 rounded-[10px] border border-border bg-card px-2.5 text-left text-sm tabular-nums outline-none hover:bg-surface focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                     >
                                         {isToday ? 'Hoy' : data.spent_on}
                                     </button>
@@ -451,6 +459,10 @@ export default function Record({
                                     items={receiptItems}
                                     currency={data.currency}
                                     expenseAmount={data.amount}
+                                    merchant={extractReceiptMerchant(
+                                        data.notes,
+                                    )}
+                                    receiptDate={data.spent_on}
                                     errors={
                                         errors as Record<
                                             string,
@@ -482,7 +494,7 @@ export default function Record({
                                     missingManualRate ||
                                     (!online && hasReceiptDraft)
                                 }
-                                className="h-12 min-w-0 flex-1 rounded-xl bg-primary text-xl leading-tight font-bold whitespace-normal text-primary-foreground motion-safe:active:scale-[0.98] lg:h-12 lg:text-base"
+                                className="locha-transition h-12 min-w-0 flex-1 rounded-xl bg-primary text-lg leading-tight font-bold whitespace-normal text-primary-foreground motion-safe:active:scale-[0.98] lg:h-12 lg:text-base"
                             >
                                 {processing ? (
                                     'Guardando…'

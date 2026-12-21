@@ -84,11 +84,12 @@ it('views the private receipt image, edits and cancels items, reconciles totals,
         ->keys('', ['Escape']);
 
     // Edit item and cancel -> restores persisted value
-    $page->fill('[data-test="receipt-item-description-0"]', 'Cambio temporal')
+    $page->click('[data-test="toggle-receipt-item-0"]')
+        ->fill('[data-test="receipt-item-description-0"]', 'Cambio temporal')
         ->click('[data-test="cancel-receipt-items"]')
-        ->assertValue('[data-test="receipt-item-description-0"]', 'Harina PAN');
+        ->assertSeeIn('[data-test="receipt-item-row-0"]', 'Harina PAN');
 
-    // Validation error preserves typed input alongside field error
+    // Validation error preserves typed input alongside field error (row stays open on error)
     $page->fill('[data-test="receipt-item-quantity-0"]', '0')
         ->click('[data-test="save-receipt-items"]')
         ->assertValue('[data-test="receipt-item-quantity-0"]', '0')
@@ -96,10 +97,11 @@ it('views the private receipt image, edits and cancels items, reconciles totals,
         ->click('[data-test="cancel-receipt-items"]')
         ->assertValue('[data-test="receipt-item-quantity-0"]', '2.000');
 
-    // Add a third item, then remove it, and update second item line_total from 3.00 to 4.00 (total 13.00 -> alert disappears)
+    // Add a third item (auto-opens), then remove it, and update second item line_total from 3.00 to 4.00 (total 13.00 -> alert disappears)
     $page->click('[data-test="add-receipt-item"]')
         ->fill('[data-test="receipt-item-description-2"]', 'Bolsa')
         ->click('[data-test="remove-receipt-item-2"]')
+        ->click('[data-test="toggle-receipt-item-1"]')
         ->fill('[data-test="receipt-item-line-total-1"]', '4.00')
         ->assertMissing('[data-test="receipt-reconciliation-alert"]')
         ->click('[data-test="save-receipt-items"]')
@@ -108,8 +110,8 @@ it('views the private receipt image, edits and cancels items, reconciles totals,
 
     // Reload and verify persisted items, unchanged amount, and unchanged photo
     $page->navigate(route('expenses.edit', $expense, false))
-        ->assertValue('[data-test="receipt-item-description-0"]', 'Harina PAN')
-        ->assertValue('[data-test="receipt-item-line-total-1"]', '4.00')
+        ->assertSeeIn('[data-test="receipt-item-row-0"]', 'Harina PAN')
+        ->assertSeeIn('[data-test="receipt-item-row-1"]', '4,00')
         ->assertMissing('[data-test="receipt-reconciliation-alert"]')
         ->assertValue('input[name="amount"]', '13.00')
         ->assertNoJavascriptErrors();
