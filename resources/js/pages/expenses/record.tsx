@@ -278,7 +278,7 @@ export default function Record({
                 data-test="record-layout"
                 className="grid flex-1 grid-cols-1 gap-5 lg:grid-cols-[minmax(360px,440px)_minmax(0,1fr)] lg:items-start lg:gap-6 lg:px-4 lg:pt-7"
             >
-                <div className="flex flex-col gap-5 px-5 lg:gap-4 lg:px-0">
+                <div className="flex flex-col gap-5 p-5 lg:gap-4 lg:p-0">
                     <OfflineBanner
                         online={online}
                         items={pendingItems}

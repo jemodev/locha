@@ -1,5 +1,5 @@
 import { AlertTriangle, Plus, Trash2 } from 'lucide-react';
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import InputError from '@/components/input-error';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -23,6 +23,19 @@ export type ReceiptItemsEditorProps = {
 
 type EditableField = keyof Omit<EditableReceiptItem, 'localId'>;
 
+type PendingFocus =
+    | { type: 'item'; localId: string }
+    | { type: 'add-button' }
+    | null;
+
+function joinIds(
+    ...ids: Array<string | undefined | false>
+): string | undefined {
+    const value = ids.filter(Boolean).join(' ');
+
+    return value === '' ? undefined : value;
+}
+
 export function ReceiptItemsEditor({
     items,
     currency,
@@ -33,12 +46,35 @@ export function ReceiptItemsEditor({
     onChange,
 }: ReceiptItemsEditorProps) {
     const editorId = useId();
+    const headingId = `${editorId}-heading`;
+    const sumId = `${editorId}-sum`;
+    const listErrorId = `${editorId}-list-error`;
+    const addButtonRef = useRef<HTMLButtonElement>(null);
+    const descriptionRefs = useRef<Map<string, HTMLInputElement>>(new Map());
+    const pendingFocusRef = useRef<PendingFocus>(null);
     const reconciliation = reconcileReceiptTotals(
         items,
         expenseAmount,
         currency,
     );
     const currencyLabel = currency === 'USD' ? 'USD' : 'Bs';
+
+    useEffect(() => {
+        const target = pendingFocusRef.current;
+
+        if (target === null) {
+            return;
+        }
+
+        pendingFocusRef.current = null;
+
+        if (target.type === 'add-button') {
+            addButtonRef.current?.focus();
+            return;
+        }
+
+        descriptionRefs.current.get(target.localId)?.focus();
+    }, [items]);
 
     function updateField(
         localId: string,
@@ -53,23 +89,57 @@ export function ReceiptItemsEditor({
     }
 
     function addItem(): void {
-        onChange([...items, createEmptyEditableReceiptItem()]);
+        const nextItem = createEmptyEditableReceiptItem();
+        pendingFocusRef.current = { type: 'item', localId: nextItem.localId };
+        onChange([...items, nextItem]);
     }
 
     function removeItem(localId: string): void {
-        onChange(items.filter((item) => item.localId !== localId));
+        const removedIndex = items.findIndex(
+            (item) => item.localId === localId,
+        );
+        const nextItems = items.filter((item) => item.localId !== localId);
+
+        if (removedIndex !== -1) {
+            if (nextItems.length === 0) {
+                pendingFocusRef.current = { type: 'add-button' };
+            } else {
+                const fallbackIndex =
+                    removedIndex < nextItems.length
+                        ? removedIndex
+                        : nextItems.length - 1;
+                pendingFocusRef.current = {
+                    type: 'item',
+                    localId: nextItems[fallbackIndex].localId,
+                };
+            }
+        }
+
+        onChange(nextItems);
     }
 
     const listError = errors[errorPrefix];
 
     return (
-        <div className="flex flex-col gap-4" data-test="receipt-items-editor">
+        <div
+            role="group"
+            aria-labelledby={headingId}
+            aria-describedby={joinIds(
+                sumId,
+                listError ? listErrorId : undefined,
+            )}
+            className="flex flex-col gap-4"
+            data-test="receipt-items-editor"
+        >
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                    <h3 className="text-sm font-medium text-foreground">
+                    <h3
+                        id={headingId}
+                        className="text-sm font-medium text-foreground"
+                    >
                         Productos de la factura ({currencyLabel})
                     </h3>
-                    <p className="text-xs text-muted-foreground">
+                    <p id={sumId} className="text-xs text-muted-foreground">
                         Suma de productos:{' '}
                         <span
                             className="font-medium text-foreground tabular-nums"
@@ -81,6 +151,7 @@ export function ReceiptItemsEditor({
                 </div>
 
                 <Button
+                    ref={addButtonRef}
                     type="button"
                     variant="outline"
                     size="sm"
@@ -93,7 +164,7 @@ export function ReceiptItemsEditor({
                 </Button>
             </div>
 
-            <InputError message={listError} />
+            <InputError id={listErrorId} message={listError} />
 
             {reconciliation.hasIncompleteItems ? (
                 <p
@@ -136,14 +207,24 @@ export function ReceiptItemsEditor({
             ) : (
                 <div className="flex flex-col gap-3">
                     {items.map((item, index) => {
-                        const fieldKey = (name: string): string =>
+                        const fieldKey = (name: EditableField): string =>
                             `${errorPrefix}.${index}.${name}`;
-                        const inputId = (name: string): string =>
-                            `${editorId}-${index}-${name}`;
+                        const inputId = (name: EditableField): string =>
+                            `${editorId}-${item.localId}-${name}`;
+                        const errorId = (name: EditableField): string =>
+                            `${editorId}-${item.localId}-${name}-error`;
+                        const descriptionError =
+                            errors[fieldKey('description')];
+                        const quantityError = errors[fieldKey('quantity')];
+                        const unitPriceError = errors[fieldKey('unit_price')];
+                        const discountError = errors[fieldKey('discount')];
+                        const lineTotalError = errors[fieldKey('line_total')];
 
                         return (
                             <div
                                 key={item.localId}
+                                role="group"
+                                aria-label={`Producto ${index + 1}`}
                                 className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3"
                                 data-test={`receipt-item-row-${index}`}
                             >
@@ -153,11 +234,33 @@ export function ReceiptItemsEditor({
                                             Descripción
                                         </Label>
                                         <Input
+                                            ref={(node) => {
+                                                if (node) {
+                                                    descriptionRefs.current.set(
+                                                        item.localId,
+                                                        node,
+                                                    );
+                                                } else {
+                                                    descriptionRefs.current.delete(
+                                                        item.localId,
+                                                    );
+                                                }
+                                            }}
                                             id={inputId('description')}
                                             type="text"
                                             value={item.description}
                                             disabled={disabled}
                                             placeholder="Ej. Harina PAN"
+                                            aria-invalid={
+                                                descriptionError
+                                                    ? true
+                                                    : undefined
+                                            }
+                                            aria-describedby={
+                                                descriptionError
+                                                    ? errorId('description')
+                                                    : undefined
+                                            }
                                             data-test={`receipt-item-description-${index}`}
                                             onChange={(e) =>
                                                 updateField(
@@ -168,9 +271,8 @@ export function ReceiptItemsEditor({
                                             }
                                         />
                                         <InputError
-                                            message={
-                                                errors[fieldKey('description')]
-                                            }
+                                            id={errorId('description')}
+                                            message={descriptionError}
                                         />
                                     </div>
 
@@ -200,6 +302,14 @@ export function ReceiptItemsEditor({
                                             value={item.quantity}
                                             disabled={disabled}
                                             placeholder="1"
+                                            aria-invalid={
+                                                quantityError ? true : undefined
+                                            }
+                                            aria-describedby={
+                                                quantityError
+                                                    ? errorId('quantity')
+                                                    : undefined
+                                            }
                                             data-test={`receipt-item-quantity-${index}`}
                                             onChange={(e) =>
                                                 updateField(
@@ -210,9 +320,8 @@ export function ReceiptItemsEditor({
                                             }
                                         />
                                         <InputError
-                                            message={
-                                                errors[fieldKey('quantity')]
-                                            }
+                                            id={errorId('quantity')}
+                                            message={quantityError}
                                         />
                                     </div>
 
@@ -227,6 +336,16 @@ export function ReceiptItemsEditor({
                                             value={item.unit_price}
                                             disabled={disabled}
                                             placeholder="0,00"
+                                            aria-invalid={
+                                                unitPriceError
+                                                    ? true
+                                                    : undefined
+                                            }
+                                            aria-describedby={
+                                                unitPriceError
+                                                    ? errorId('unit_price')
+                                                    : undefined
+                                            }
                                             data-test={`receipt-item-unit-price-${index}`}
                                             onChange={(e) =>
                                                 updateField(
@@ -237,9 +356,8 @@ export function ReceiptItemsEditor({
                                             }
                                         />
                                         <InputError
-                                            message={
-                                                errors[fieldKey('unit_price')]
-                                            }
+                                            id={errorId('unit_price')}
+                                            message={unitPriceError}
                                         />
                                     </div>
 
@@ -254,6 +372,14 @@ export function ReceiptItemsEditor({
                                             value={item.discount}
                                             disabled={disabled}
                                             placeholder="Opcional"
+                                            aria-invalid={
+                                                discountError ? true : undefined
+                                            }
+                                            aria-describedby={
+                                                discountError
+                                                    ? errorId('discount')
+                                                    : undefined
+                                            }
                                             data-test={`receipt-item-discount-${index}`}
                                             onChange={(e) =>
                                                 updateField(
@@ -264,9 +390,8 @@ export function ReceiptItemsEditor({
                                             }
                                         />
                                         <InputError
-                                            message={
-                                                errors[fieldKey('discount')]
-                                            }
+                                            id={errorId('discount')}
+                                            message={discountError}
                                         />
                                     </div>
 
@@ -281,6 +406,16 @@ export function ReceiptItemsEditor({
                                             value={item.line_total}
                                             disabled={disabled}
                                             placeholder="0,00"
+                                            aria-invalid={
+                                                lineTotalError
+                                                    ? true
+                                                    : undefined
+                                            }
+                                            aria-describedby={
+                                                lineTotalError
+                                                    ? errorId('line_total')
+                                                    : undefined
+                                            }
                                             data-test={`receipt-item-line-total-${index}`}
                                             onChange={(e) =>
                                                 updateField(
@@ -291,9 +426,8 @@ export function ReceiptItemsEditor({
                                             }
                                         />
                                         <InputError
-                                            message={
-                                                errors[fieldKey('line_total')]
-                                            }
+                                            id={errorId('line_total')}
+                                            message={lineTotalError}
                                         />
                                     </div>
                                 </div>

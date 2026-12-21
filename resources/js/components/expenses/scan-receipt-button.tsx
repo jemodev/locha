@@ -1,7 +1,6 @@
 import { useHttp } from '@inertiajs/react';
 import { CameraIcon } from 'lucide-react';
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { toast } from 'sonner';
+import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { useOnlineStatus } from '@/hooks/use-online-status';
@@ -47,8 +46,12 @@ export default function ScanReceiptButton({
     disabled = false,
 }: Props) {
     const online = useOnlineStatus();
+    const baseId = useId();
+    const privacyId = `${baseId}-privacy`;
+    const errorId = `${baseId}-error`;
     const inputRef = useRef<HTMLInputElement>(null);
     const [compressing, setCompressing] = useState(false);
+    const [scanError, setScanError] = useState<string | null>(null);
     const http = useHttp<ScanPayload, ScanResponse>({ image: null });
 
     const busy = compressing || http.processing;
@@ -67,6 +70,8 @@ export default function ScanReceiptButton({
             return;
         }
 
+        setScanError(null);
+
         let compressedFile: File;
 
         try {
@@ -76,7 +81,7 @@ export default function ScanReceiptButton({
                 type: 'image/jpeg',
             });
         } catch {
-            toast.error(FALLBACK_ERROR);
+            setScanError(FALLBACK_ERROR);
             return;
         } finally {
             setCompressing(false);
@@ -87,19 +92,20 @@ export default function ScanReceiptButton({
         void http
             .post(scan.url(), {
                 onSuccess: (response) => {
+                    setScanError(null);
                     onScanned(response.data, compressedFile);
                 },
                 onError: (errors) => {
-                    toast.error(errors.image ?? FALLBACK_ERROR);
+                    setScanError(errors.image ?? FALLBACK_ERROR);
                 },
                 onHttpException: (response) => {
-                    toast.error(
+                    setScanError(
                         extractServerMessage(response.data) ?? FALLBACK_ERROR,
                     );
                     return false;
                 },
                 onNetworkError: () => {
-                    toast.error(FALLBACK_ERROR);
+                    setScanError(FALLBACK_ERROR);
                     return false;
                 },
             })
@@ -121,6 +127,9 @@ export default function ScanReceiptButton({
                 type="button"
                 variant="outline"
                 data-test="scan-receipt-button"
+                aria-describedby={
+                    scanError ? `${privacyId} ${errorId}` : privacyId
+                }
                 disabled={disabled || !online || busy}
                 onClick={() => inputRef.current?.click()}
                 className="h-11 w-full rounded-xl"
@@ -138,6 +147,20 @@ export default function ScanReceiptButton({
                 )}
             </Button>
             <p
+                id={errorId}
+                role="alert"
+                aria-atomic="true"
+                data-test="scan-receipt-error"
+                className={
+                    scanError
+                        ? 'text-sm text-red-600 dark:text-red-400'
+                        : 'sr-only'
+                }
+            >
+                {scanError ?? ''}
+            </p>
+            <p
+                id={privacyId}
                 data-test="scan-receipt-privacy"
                 className="text-xs text-muted-foreground"
             >

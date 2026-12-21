@@ -1,4 +1,5 @@
 import { CheckIcon, PencilIcon } from 'lucide-react';
+import { useId } from 'react';
 import InputError from '@/components/input-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -81,6 +82,14 @@ export default function ExpenseFields({
     onMethodChange,
     onNotesChange,
 }: Props) {
+    const fieldIdPrefix = useId();
+    const amountErrorId = `${fieldIdPrefix}-amount-error`;
+    const categoryHeadingId = `${fieldIdPrefix}-category-heading`;
+    const categoryErrorId = `${fieldIdPrefix}-category-error`;
+    const methodHeadingId = `${fieldIdPrefix}-method-heading`;
+    const methodErrorId = `${fieldIdPrefix}-method-error`;
+    const desktopMethodErrorId = `${fieldIdPrefix}-desktop-method-error`;
+    const notesErrorId = `${fieldIdPrefix}-notes-error`;
     const symbol = currency === 'USD' ? '$' : 'Bs';
 
     return (
@@ -171,6 +180,10 @@ export default function ExpenseFields({
                         inputMode="decimal"
                         autoComplete="off"
                         placeholder="0,00"
+                        aria-invalid={errors.amount ? true : undefined}
+                        aria-describedby={
+                            errors.amount ? amountErrorId : undefined
+                        }
                         className={cn(
                             'h-auto min-w-0 flex-1 rounded-none border-0 bg-transparent p-0 font-display font-semibold shadow-none focus-visible:ring-0',
                             compact
@@ -184,6 +197,7 @@ export default function ExpenseFields({
                     />
                 </div>
                 <InputError
+                    id={amountErrorId}
                     className={
                         recordAppearance ? 'col-span-2 text-red-200' : undefined
                     }
@@ -211,6 +225,7 @@ export default function ExpenseFields({
 
             <section className={cn('grid gap-2.5', recordAppearance && 'px-5')}>
                 <h2
+                    id={categoryHeadingId}
                     className={cn(
                         'text-[13px] font-semibold text-muted-foreground',
                         recordAppearance &&
@@ -220,6 +235,11 @@ export default function ExpenseFields({
                     {recordAppearance ? 'Categoría' : 'Renglón'}
                 </h2>
                 <div
+                    role="group"
+                    aria-labelledby={categoryHeadingId}
+                    aria-describedby={
+                        errors.category_id ? categoryErrorId : undefined
+                    }
                     className={cn(
                         'flex flex-wrap gap-2',
                         desktopDate &&
@@ -266,7 +286,7 @@ export default function ExpenseFields({
                         );
                     })}
                 </div>
-                <InputError message={errors.category_id} />
+                <InputError id={categoryErrorId} message={errors.category_id} />
             </section>
 
             <section
@@ -277,6 +297,7 @@ export default function ExpenseFields({
                 )}
             >
                 <h2
+                    id={methodHeadingId}
                     className={cn(
                         'text-[13px] font-semibold text-muted-foreground',
                         recordAppearance && 'text-lg font-bold text-foreground',
@@ -285,6 +306,11 @@ export default function ExpenseFields({
                     Método de pago
                 </h2>
                 <div
+                    role="group"
+                    aria-labelledby={methodHeadingId}
+                    aria-describedby={
+                        errors.payment_method ? methodErrorId : undefined
+                    }
                     className={
                         recordAppearance
                             ? 'grid grid-cols-6 gap-2'
@@ -319,7 +345,10 @@ export default function ExpenseFields({
                         </button>
                     ))}
                 </div>
-                <InputError message={errors.payment_method} />
+                <InputError
+                    id={methodErrorId}
+                    message={errors.payment_method}
+                />
             </section>
             {desktopDate && (
                 <div
@@ -337,6 +366,14 @@ export default function ExpenseFields({
                         </Label>
                         <select
                             id="desktop-method"
+                            aria-invalid={
+                                errors.payment_method ? true : undefined
+                            }
+                            aria-describedby={
+                                errors.payment_method
+                                    ? desktopMethodErrorId
+                                    : undefined
+                            }
                             className="h-11 min-w-0 rounded-[10px] border border-border bg-card px-2.5 text-sm"
                             value={paymentMethod ?? ''}
                             onChange={(event) =>
@@ -352,7 +389,10 @@ export default function ExpenseFields({
                                 </option>
                             ))}
                         </select>
-                        <InputError message={errors.payment_method} />
+                        <InputError
+                            id={desktopMethodErrorId}
+                            message={errors.payment_method}
+                        />
                     </div>
                     {desktopDate}
                 </div>
@@ -389,6 +429,8 @@ export default function ExpenseFields({
                     name="notes"
                     rows={1}
                     maxLength={500}
+                    aria-invalid={errors.notes ? true : undefined}
+                    aria-describedby={errors.notes ? notesErrorId : undefined}
                     placeholder={
                         recordAppearance
                             ? 'Nota opcional'
@@ -403,7 +445,7 @@ export default function ExpenseFields({
                     value={notes}
                     onChange={(event) => onNotesChange(event.target.value)}
                 />
-                <InputError message={errors.notes} />
+                <InputError id={notesErrorId} message={errors.notes} />
             </div>
         </>
     );
