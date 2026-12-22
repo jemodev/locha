@@ -66,6 +66,7 @@ it('builds a receipt dto from a complete valid extraction payload with five item
         ))
         ->and($receipt->items[2])->toEqual(new ReceiptItemData(
             description: 'Bolsa',
+            quantity: '1',
         ))
         ->and($receipt->lowConfidence)->toBeFalse();
 });
@@ -169,4 +170,24 @@ it('marks lowConfidence as true whenever confidence is not high', function (mixe
     'low' => ['low'],
     'medium' => ['medium'],
     'boolean' => [true],
+]);
+
+it('completes missing item quantity and line total from the extracted values', function (array $item, ?string $quantity, ?string $lineTotal): void {
+    $receipt = ReceiptData::fromExtraction([
+        'total' => '100.00',
+        'currency' => 'VES',
+        'items' => [['description' => 'Queso', ...$item]],
+        'confidence' => 'high',
+    ]);
+
+    expect($receipt->items[0]->quantity)->toBe($quantity)
+        ->and($receipt->items[0]->lineTotal)->toBe($lineTotal);
+})->with([
+    'weighted item rounds half up' => [['quantity' => 0.5, 'unit_price' => 9023.23], '0.5', '4511.62'],
+    'discount is subtracted' => [['quantity' => 2, 'unit_price' => 5, 'discount' => 1], '2', '9.00'],
+    'missing quantity defaults to one' => [['unit_price' => 1012.84], '1', '1012.84'],
+    'printed line total wins' => [['quantity' => 2, 'unit_price' => 5, 'line_total' => 9.5], '2', '9.50'],
+    'missing unit price leaves total empty' => [['quantity' => 2], '2', null],
+    'invalid quantity is not replaced' => [['quantity' => 0, 'unit_price' => 5], null, null],
+    'discount above price leaves total empty' => [['quantity' => 1, 'unit_price' => 5, 'discount' => 6], '1', null],
 ]);

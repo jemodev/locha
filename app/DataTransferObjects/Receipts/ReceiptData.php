@@ -141,16 +141,38 @@ final readonly class ReceiptData
                 continue;
             }
 
+            $quantity = self::parseDecimalString($item['quantity'] ?? 1, maxDecimals: 3, requirePositive: true);
+            $unitPrice = self::parseDecimalString($item['unit_price'] ?? null, maxDecimals: 2);
+            $discount = self::parseDecimalString($item['discount'] ?? null, maxDecimals: 2);
+
             $items[] = new ReceiptItemData(
                 description: $description,
-                quantity: self::parseDecimalString($item['quantity'] ?? null, maxDecimals: 3, requirePositive: true),
-                unitPrice: self::parseDecimalString($item['unit_price'] ?? null, maxDecimals: 2),
-                discount: self::parseDecimalString($item['discount'] ?? null, maxDecimals: 2),
-                lineTotal: self::parseDecimalString($item['line_total'] ?? null, maxDecimals: 2),
+                quantity: $quantity,
+                unitPrice: $unitPrice,
+                discount: $discount,
+                lineTotal: self::parseDecimalString($item['line_total'] ?? null, maxDecimals: 2)
+                    ?? self::calculateLineTotal($quantity, $unitPrice, $discount),
             );
         }
 
         return $items;
+    }
+
+    /**
+     * @param  numeric-string|null  $quantity
+     * @param  numeric-string|null  $unitPrice
+     * @param  numeric-string|null  $discount
+     * @return numeric-string|null
+     */
+    private static function calculateLineTotal(?string $quantity, ?string $unitPrice, ?string $discount): ?string
+    {
+        if ($quantity === null || $unitPrice === null) {
+            return null;
+        }
+
+        $lineTotal = bcround(bcsub(bcmul($quantity, $unitPrice, 5), $discount ?? '0', 5), 2);
+
+        return bccomp($lineTotal, '0', 2) >= 0 ? $lineTotal : null;
     }
 
     /**

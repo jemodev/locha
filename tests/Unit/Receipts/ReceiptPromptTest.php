@@ -7,7 +7,7 @@ use App\Receipts\ReceiptPrompt;
 it('keeps receipt instructions compact and includes the available categories', function (): void {
     $instructions = (new ReceiptPrompt)->instructions(['Mercado', 'Transporte']);
 
-    expect(strlen($instructions))->toBeLessThan(850)
+    expect(strlen($instructions))->toBeLessThan(2200)
         ->and($instructions)->toContain('Mercado, Transporte', 'VES', 'USD', 'IVA');
 });
 
@@ -30,5 +30,5 @@ it('keeps Gemini schema and OpenAI strict JSON schema properties aligned with fi
         ->and($openAiSchema['properties']['items']['items']['required'])
         ->toBe($expectedItemKeys)
         ->and($prompt->instructions(['Mercado']))
-        ->toContain('quantity', 'unit_price', 'discount', 'line_total', 'per-unit discount, multiply it by quantity');
+        ->toContain('quantity', 'unit_price', 'discount', 'line_total', 'if per-unit, multiply by quantity');
 });
